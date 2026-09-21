@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, Plus, Droplets, Package } from "lucide-react";
+import { Plus, Droplets, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -41,12 +41,7 @@ const UNITS: SelectOption[] = [
 const columns: ColumnDef<TableFeatures, RawMaterial>[] = [
   {
     accessorKey: "name",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Material Name
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Material Name",
     cell: ({ row }) => (
       <div className="flex items-center gap-2.5">
         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">

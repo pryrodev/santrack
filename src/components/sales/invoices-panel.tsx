@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, Plus, FileText, DollarSign, Clock, CheckCircle, MoreHorizontal, Send, Ban, CreditCard } from "lucide-react";
+import { Plus, FileText, DollarSign, Clock, CheckCircle, MoreHorizontal, Send, Ban, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -42,12 +42,7 @@ export function InvoicesPanel() {
   const columns: ColumnDef<TableFeatures, Invoice>[] = useMemo(() => [
     {
       accessorKey: "invoiceNumber",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-          Invoice #
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Invoice #",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
@@ -72,12 +67,7 @@ export function InvoicesPanel() {
     },
     {
       accessorKey: "totalAmount",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-          Total
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Total",
       cell: ({ row }) => {
         const amount = row.getValue("totalAmount") as number | null;
         return amount ? <span className="text-sm font-medium">{amount.toLocaleString()} RWF</span> : "—";
@@ -93,12 +83,7 @@ export function InvoicesPanel() {
     },
     {
       accessorKey: "dueOn",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-          Due Date
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Due Date",
       cell: ({ row }) => {
         const d = new Date(row.getValue("dueOn") as string);
         return <span className="text-sm">{d.toLocaleDateString()}</span>;

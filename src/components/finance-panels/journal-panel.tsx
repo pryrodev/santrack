@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, Plus, FileText, DollarSign } from "lucide-react";
+import { Plus, FileText, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { DataTable, type TableFeatures } from "@/components/ui/data-table";
@@ -18,12 +18,7 @@ function formatCurrency(amount: number) {
 const columns: ColumnDef<TableFeatures, JournalEntry>[] = [
   {
     accessorKey: "entryNumber",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Entry #
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Entry #",
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
@@ -40,12 +35,7 @@ const columns: ColumnDef<TableFeatures, JournalEntry>[] = [
   },
   {
     accessorKey: "postedOn",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Posted On
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Posted On",
     cell: ({ row }) => (
       <span className="text-sm text-muted-foreground">
         {new Date(row.getValue("postedOn")).toLocaleDateString()}

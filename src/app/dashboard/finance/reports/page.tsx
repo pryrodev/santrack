@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, BarChart3, TrendingUp, TrendingDown, Scale, AlertCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { BarChart3, TrendingUp, TrendingDown, Scale, AlertCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { DataTable, type TableFeatures } from "@/components/ui/data-table";
 import { MetricCard } from "@/components/dashboard/stat-card";
 import { useFinanceReports } from "@/hooks/finance";
@@ -18,12 +18,7 @@ function formatCurrency(amount: number) {
 const trialBalanceColumns: ColumnDef<TableFeatures, TrialBalanceLine>[] = [
   {
     accessorKey: "accountCode",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Account Code
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Account Code",
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
@@ -40,12 +35,7 @@ const trialBalanceColumns: ColumnDef<TableFeatures, TrialBalanceLine>[] = [
   },
   {
     accessorKey: "debit",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Debit
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Debit",
     cell: ({ row }) => {
       const val = row.getValue("debit") as number;
       return <span className="text-sm font-medium">{val > 0 ? formatCurrency(val) : "—"}</span>;
@@ -53,12 +43,7 @@ const trialBalanceColumns: ColumnDef<TableFeatures, TrialBalanceLine>[] = [
   },
   {
     accessorKey: "credit",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Credit
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Credit",
     cell: ({ row }) => {
       const val = row.getValue("credit") as number;
       return <span className="text-sm font-medium">{val > 0 ? formatCurrency(val) : "—"}</span>;
@@ -69,12 +54,7 @@ const trialBalanceColumns: ColumnDef<TableFeatures, TrialBalanceLine>[] = [
 const receivableColumns: ColumnDef<TableFeatures, ReceivableLine>[] = [
   {
     accessorKey: "accountCode",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Account Code
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Account Code",
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning text-white">
@@ -91,12 +71,7 @@ const receivableColumns: ColumnDef<TableFeatures, ReceivableLine>[] = [
   },
   {
     accessorKey: "balance",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Balance
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Balance",
     cell: ({ row }) => <span className="text-sm font-medium">{formatCurrency(row.getValue("balance"))}</span>,
   },
 ];

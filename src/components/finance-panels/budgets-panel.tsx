@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, Plus, Wallet, DollarSign } from "lucide-react";
+import { Plus, Wallet, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { DataTable, type TableFeatures } from "@/components/ui/data-table";
@@ -18,12 +18,7 @@ function formatCurrency(amount: number) {
 const columns: ColumnDef<TableFeatures, Budget>[] = [
   {
     accessorKey: "accountCode",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Account Code
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Account Code",
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
@@ -48,22 +43,12 @@ const columns: ColumnDef<TableFeatures, Budget>[] = [
   },
   {
     accessorKey: "period",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Period
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Period",
     cell: ({ row }) => <span className="font-mono text-sm">{row.getValue("period")}</span>,
   },
   {
     accessorKey: "amount",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Amount
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Amount",
     cell: ({ row }) => <span className="text-sm font-medium">{formatCurrency(row.getValue("amount"))}</span>,
   },
 ];

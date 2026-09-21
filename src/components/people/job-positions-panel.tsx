@@ -1,8 +1,7 @@
 "use client";
 
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, Briefcase, CheckCircle, XCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Briefcase, CheckCircle, XCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type TableFeatures } from "@/components/ui/data-table";
@@ -13,22 +12,12 @@ import type { JobPosition } from "@/services/payroll.service";
 const columns: ColumnDef<TableFeatures, JobPosition>[] = [
   {
     accessorKey: "code",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Code
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Code",
     cell: ({ row }) => <span className="text-sm font-mono text-faint">{row.getValue("code")}</span>,
   },
   {
     accessorKey: "title",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Title
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Title",
     cell: ({ row }) => <span className="text-sm font-medium">{row.getValue("title")}</span>,
   },
   {
@@ -48,12 +37,7 @@ const columns: ColumnDef<TableFeatures, JobPosition>[] = [
   },
   {
     accessorKey: "createdAt",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Created
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Created",
     cell: ({ row }) => <span className="text-sm text-muted-foreground">{new Date(row.getValue("createdAt") as string).toLocaleDateString()}</span>,
   },
 ];

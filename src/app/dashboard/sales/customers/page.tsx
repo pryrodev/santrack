@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 
 import { type ColumnDef } from "@tanstack/react-table";
 import {
-  ArrowUpDown,
   Plus,
   Building2,
   Phone,
@@ -83,16 +82,7 @@ export default function CustomersPage() {
     () => [
       {
         accessorKey: "name",
-        header: ({ column }) => (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-8 px-2"
-          >
-            Customer Name
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        ),
+        header: "Customer Name",
         cell: ({ row }) => {
           const isBusiness = row.original.type === "BUSINESS";
           return (

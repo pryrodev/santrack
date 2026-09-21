@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
-  ArrowUpDown,
   ShieldCheck,
   CheckCircle,
   XCircle,
@@ -102,16 +101,7 @@ function buildColumns(
   return [
     {
       accessorKey: "productionOrderNumber",
-      header: ({ column }) => (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="h-8 px-2"
-        >
-          Order #
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Order #",
       cell: ({ row }) => {
         const value = row.getValue("productionOrderNumber") as string | null;
         return <span className="font-mono text-sm">{value ?? "—"}</span>;
@@ -161,16 +151,7 @@ function buildColumns(
     },
     {
       accessorKey: "testedAt",
-      header: ({ column }) => (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="h-8 px-2"
-        >
-          Inspected
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Inspected",
       cell: ({ row }) => (
         <span className="text-sm">
           {new Date(row.getValue("testedAt") as string).toLocaleDateString()}

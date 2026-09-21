@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
-  ArrowUpDown,
   AlertTriangle,
   MapPin,
   Trash2,
@@ -80,16 +79,7 @@ export default function RecallPage() {
     () => [
       {
         accessorKey: "batchNumber",
-        header: ({ column }) => (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-8 px-2"
-          >
-            Lot / Product
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        ),
+        header: "Lot / Product",
         cell: ({ row }) => (
           <Link
             href={`/dashboard/recall/${row.original.batchId}`}
@@ -151,16 +141,7 @@ export default function RecallPage() {
       },
       {
         accessorKey: "recallDate",
-        header: ({ column }) => (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="h-8 px-2"
-          >
-            Date
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        ),
+        header: "Date",
         cell: ({ row }) => (
           <span className="text-sm">
             {new Date(row.getValue("recallDate") as string).toLocaleDateString()}

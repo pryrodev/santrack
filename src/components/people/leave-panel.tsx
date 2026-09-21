@@ -1,7 +1,7 @@
 "use client";
 
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, Calendar, CheckCircle, XCircle, Clock, MoreHorizontal } from "lucide-react";
+import { Calendar, CheckCircle, XCircle, Clock, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,12 +25,7 @@ export function LeavePanel() {
   const columns: ColumnDef<TableFeatures, Leave>[] = [
     {
       accessorKey: "employeeName",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-          Employee
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Employee",
       cell: ({ row }) => <span className="text-sm font-medium">{row.getValue("employeeName")}</span>,
     },
     {

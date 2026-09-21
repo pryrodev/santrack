@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
-  ArrowUpDown,
   FileText,
   Send,
   CheckCircle,
@@ -82,12 +81,7 @@ export function QuotationsPanel() {
   const columns: ColumnDef<TableFeatures, Quotation>[] = [
     {
       accessorKey: "quotationNumber",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-          Quote #
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Quote #",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
@@ -112,12 +106,7 @@ export function QuotationsPanel() {
     },
     {
       accessorKey: "totalAmount",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-          Total
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Total",
       cell: ({ row }) => {
         const amount = row.getValue("totalAmount") as number | null;
         return amount ? <span className="text-sm font-medium">{amount.toLocaleString()} RWF</span> : "—";
@@ -133,12 +122,7 @@ export function QuotationsPanel() {
     },
     {
       accessorKey: "createdAt",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-          Created
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Created",
       cell: ({ row }) => {
         const d = new Date(row.getValue("createdAt") as string);
         return <span className="text-sm">{d.toLocaleDateString()}</span>;

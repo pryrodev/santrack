@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
-  ArrowUpDown,
   Package,
   Boxes,
   Truck,
@@ -50,16 +49,7 @@ function buildColumns(canTransfer: boolean, canRunProduction: boolean): ColumnDe
   return [
     {
       accessorKey: "productName",
-      header: ({ column }) => (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="h-8 px-2"
-        >
-          Product
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Product",
       cell: ({ row }) => {
         const pos = row.original;
         return (
@@ -81,16 +71,7 @@ function buildColumns(canTransfer: boolean, canRunProduction: boolean): ColumnDe
     },
     {
       accessorKey: "availableUnits",
-      header: ({ column }) => (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="h-8 px-2"
-        >
-          Available
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Available",
       cell: ({ row }) => {
         const units = row.original.availableUnits ?? 0;
         return (

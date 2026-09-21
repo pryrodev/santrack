@@ -80,16 +80,7 @@ const machineStatusColors: Record<string, string> = {
 const machineColumns: ColumnDef<TableFeatures, Machine>[] = [
   {
     accessorKey: "code",
-    header: ({ column }) => (
-      <Button
-        variant="ghost"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        className="h-8 px-2"
-      >
-        Asset Code
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Asset Code",
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
@@ -141,16 +132,7 @@ const machineColumns: ColumnDef<TableFeatures, Machine>[] = [
 const materialColumns: ColumnDef<TableFeatures, RawMaterial>[] = [
   {
     accessorKey: "name",
-    header: ({ column }) => (
-      <Button
-        variant="ghost"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        className="h-8 px-2"
-      >
-        Material Name
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Material Name",
     cell: ({ row }) => (
       <div className="flex items-center gap-2.5">
         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
@@ -194,16 +176,7 @@ const materialColumns: ColumnDef<TableFeatures, RawMaterial>[] = [
 const bomColumns: ColumnDef<TableFeatures, Bom>[] = [
   {
     accessorKey: "name",
-    header: ({ column }) => (
-      <Button
-        variant="ghost"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        className="h-8 px-2"
-      >
-        BOM Recipe
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "BOM Recipe",
     cell: ({ row }) => (
       <div className="flex items-center gap-2.5">
         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">

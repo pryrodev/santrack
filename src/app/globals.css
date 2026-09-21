@@ -76,7 +76,7 @@ body {
 
 /* Dashboard type is a step up from the public site so tables and copy stay readable. */
 html.dashboard-ui {
-  font-size: 20px
+  font-size: 18px
 }
 
 *, ::after, ::before {

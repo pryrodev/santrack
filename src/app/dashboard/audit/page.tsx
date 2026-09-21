@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
-  ArrowUpDown,
   Shield,
   AlertTriangle,
   CheckCircle,
@@ -12,7 +11,6 @@ import {
   Clock,
   Building2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -95,19 +93,7 @@ export default function AuditPage() {
     const cols: ColumnDef<TableFeatures, AuditEntry>[] = [
       {
         accessorKey: "performedAt",
-        header: ({ column }) => (
-          <Button
-            variant="ghost"
-            onClick={(e) => {
-              e.stopPropagation();
-              column.toggleSorting(column.getIsSorted() === "asc");
-            }}
-            className="h-8 px-2"
-          >
-            Time
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        ),
+        header: "Time",
         cell: ({ row }) => {
           const d = new Date(row.getValue("performedAt"));
           return (

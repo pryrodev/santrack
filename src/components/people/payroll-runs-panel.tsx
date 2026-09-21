@@ -1,8 +1,7 @@
 "use client";
 
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, PlayCircle, DollarSign, CheckCircle, Clock } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { PlayCircle, DollarSign, CheckCircle, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type TableFeatures } from "@/components/ui/data-table";
@@ -20,22 +19,12 @@ const statusColors: Record<string, string> = {
 const columns: ColumnDef<TableFeatures, PayrollRun>[] = [
   {
     accessorKey: "runNumber",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Run #
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Run #",
     cell: ({ row }) => <span className="text-sm font-mono text-faint">{row.getValue("runNumber")}</span>,
   },
   {
     accessorKey: "period",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Period
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Period",
     cell: ({ row }) => <span className="text-sm font-medium">{row.getValue("period")}</span>,
   },
   {
@@ -48,12 +37,7 @@ const columns: ColumnDef<TableFeatures, PayrollRun>[] = [
   },
   {
     accessorKey: "lines",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Employees
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Employees",
     cell: ({ row }) => {
       const run = row.original;
       return <span className="text-sm">{run.lines.length}</span>;
@@ -61,12 +45,7 @@ const columns: ColumnDef<TableFeatures, PayrollRun>[] = [
   },
   {
     id: "totalNet",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Total Net
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Total Net",
     accessorFn: (row) => row.lines.reduce((sum, l) => sum + l.net, 0),
     cell: ({ row }) => {
       const val = row.getValue("totalNet") as number;
@@ -75,12 +54,7 @@ const columns: ColumnDef<TableFeatures, PayrollRun>[] = [
   },
   {
     accessorKey: "createdAt",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Created
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Created",
     cell: ({ row }) => <span className="text-sm text-muted-foreground">{new Date(row.getValue("createdAt") as string).toLocaleDateString()}</span>,
   },
 ];

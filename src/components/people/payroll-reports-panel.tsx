@@ -1,8 +1,7 @@
 "use client";
 
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, FileBarChart, DollarSign, Users, TrendingDown, TrendingUp } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { FileBarChart, DollarSign, Users, TrendingDown, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTable, type TableFeatures } from "@/components/ui/data-table";
@@ -13,72 +12,37 @@ import type { PayrollRunLine } from "@/services/payroll.service";
 const lineColumns: ColumnDef<TableFeatures, PayrollRunLine>[] = [
   {
     accessorKey: "employeeNumber",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Emp #
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Emp #",
     cell: ({ row }) => <span className="text-sm font-mono text-faint">{row.getValue("employeeNumber")}</span>,
   },
   {
     accessorKey: "employeeName",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Employee
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Employee",
     cell: ({ row }) => <span className="text-sm font-medium">{row.getValue("employeeName")}</span>,
   },
   {
     accessorKey: "departmentName",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Department
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Department",
     cell: ({ row }) => <span className="text-sm">{(row.getValue("departmentName") as string) || "—"}</span>,
   },
   {
     accessorKey: "baseSalary",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Base Salary
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Base Salary",
     cell: ({ row }) => <span className="text-sm font-mono">{(row.getValue("baseSalary") as number).toLocaleString()} RWF</span>,
   },
   {
     accessorKey: "allowances",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Allowances
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Allowances",
     cell: ({ row }) => <span className="text-sm font-mono text-success">{(row.getValue("allowances") as number).toLocaleString()} RWF</span>,
   },
   {
     accessorKey: "deductions",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Deductions
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Deductions",
     cell: ({ row }) => <span className="text-sm font-mono text-danger">{(row.getValue("deductions") as number).toLocaleString()} RWF</span>,
   },
   {
     accessorKey: "net",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Net
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Net",
     cell: ({ row }) => <span className="text-sm font-mono font-medium">{(row.getValue("net") as number).toLocaleString()} RWF</span>,
   },
 ];

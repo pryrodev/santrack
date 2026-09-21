@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
-  ArrowUpDown,
   Plus,
   ClipboardList,
   CheckCircle,
@@ -137,12 +136,7 @@ export function SalesOrdersPanel() {
   const columns: ColumnDef<TableFeatures, SalesOrder>[] = [
     {
       accessorKey: "orderNumber",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-          Order #
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Order #",
       cell: ({ row }) => <span className="font-mono text-sm">{row.getValue("orderNumber")}</span>,
     },
     {
@@ -198,12 +192,7 @@ export function SalesOrdersPanel() {
     },
     {
       accessorKey: "createdAt",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-          Placed
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Placed",
       cell: ({ row }) => (
         <span className="text-sm">{new Date(row.getValue("createdAt") as string).toLocaleDateString()}</span>
       ),

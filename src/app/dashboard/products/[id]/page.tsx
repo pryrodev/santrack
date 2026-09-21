@@ -22,7 +22,6 @@ import {
   Boxes,
   Layers3,
   LoaderCircle,
-  ArrowUpDown,
   RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -493,16 +492,7 @@ function ProductDetailsCard({
 const batchColumns: ColumnDef<TableFeatures, Batch>[] = [
   {
     accessorKey: "batchCode",
-    header: ({ column }) => (
-      <Button
-        variant="ghost"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        className="h-8 px-2"
-      >
-        Batch Code
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Batch Code",
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
         <Layers className="size-4 text-muted-foreground" />

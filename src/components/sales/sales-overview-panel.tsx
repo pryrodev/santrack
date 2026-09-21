@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, Plus, ShoppingCart, Building2, User, DollarSign } from "lucide-react";
+import { Plus, ShoppingCart, Building2, User, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,12 +14,7 @@ import type { Sale } from "@/services/sale.service";
 const columns: ColumnDef<TableFeatures, Sale>[] = [
   {
     accessorKey: "reference",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Reference
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Reference",
     cell: ({ row }) => (
       <span className="font-mono text-sm text-faint">{row.getValue("reference")}</span>
     ),
@@ -73,12 +68,7 @@ const columns: ColumnDef<TableFeatures, Sale>[] = [
   },
   {
     accessorKey: "totalAmount",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Amount
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Amount",
     cell: ({ row }) => {
       const amount = row.getValue("totalAmount") as string | null;
       return amount ? (
@@ -88,12 +78,7 @@ const columns: ColumnDef<TableFeatures, Sale>[] = [
   },
   {
     accessorKey: "soldAt",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Date
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Date",
     cell: ({ row }) => {
       const d = new Date(row.getValue("soldAt") as string);
       return (

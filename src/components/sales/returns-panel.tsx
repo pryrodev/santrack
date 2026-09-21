@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, RotateCcw, Clock, CheckCircle, XCircle, MoreHorizontal } from "lucide-react";
+import { RotateCcw, Clock, CheckCircle, XCircle, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -33,12 +33,7 @@ export function ReturnsPanel() {
   const columns: ColumnDef<TableFeatures, SalesReturn>[] = useMemo(() => [
     {
       accessorKey: "returnNumber",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-          Return #
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Return #",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-foreground text-white">
@@ -84,12 +79,7 @@ export function ReturnsPanel() {
     },
     {
       accessorKey: "createdAt",
-      header: ({ column }) => (
-        <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-          Date
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Date",
       cell: ({ row }) => {
         const d = new Date(row.getValue("createdAt") as string);
         return <span className="text-sm">{d.toLocaleDateString()}</span>;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, Plus, Users, Building2, Mail, Phone, CheckCircle, XCircle } from "lucide-react";
+import { Plus, Users, Building2, Mail, Phone, CheckCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -21,12 +21,7 @@ const statusColors: Record<string, string> = {
 const columns: ColumnDef<TableFeatures, Employee>[] = [
   {
     accessorKey: "fullName",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Employee
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Employee",
     cell: ({ row }) => {
       const emp = row.original;
       const name = emp.fullName?.trim() || emp.employeeNumber || "?";

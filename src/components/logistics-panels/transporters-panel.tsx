@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, Plus, Building2, CheckCircle, XCircle } from "lucide-react";
+import { Plus, Building2, CheckCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -15,12 +15,7 @@ import type { Transporter } from "@/services/logistics.service";
 const columns: ColumnDef<TableFeatures, Transporter>[] = [
   {
     accessorKey: "name",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Name
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Name",
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
         <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
@@ -32,12 +27,7 @@ const columns: ColumnDef<TableFeatures, Transporter>[] = [
   },
   {
     accessorKey: "code",
-    header: ({ column }) => (
-      <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="h-8 px-2">
-        Code
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Code",
     cell: ({ row }) => <span className="font-mono text-sm">{row.getValue("code")}</span>,
   },
   {

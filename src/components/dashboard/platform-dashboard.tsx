@@ -27,7 +27,7 @@ import { useAuditLog } from "@/hooks/audit";
 import { useComplianceFindings } from "@/hooks/licensing";
 import { cn } from "@/lib/utils";
 
-const TOP_RECENT = 6;
+const TOP_RECENT = 5;
 
 function statusSolid(code: number) {
   if (code >= 200 && code < 300) {

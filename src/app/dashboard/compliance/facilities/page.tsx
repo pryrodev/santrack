@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
-  ArrowUpDown,
   CheckCircle,
   Factory,
   MoreHorizontal,
@@ -84,16 +83,7 @@ export default function ComplianceFacilitiesPage() {
   const columns: ColumnDef<TableFeatures, Facility>[] = [
     {
       accessorKey: "name",
-      header: ({ column }) => (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="h-8 px-2"
-        >
-          Site
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: "Site",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">

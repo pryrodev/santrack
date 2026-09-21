@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
-  ArrowUpDown,
   MoreHorizontal,
   Plus,
   Package,
@@ -42,16 +41,7 @@ import type { Product } from "@/services/product.service";
 const columns: ColumnDef<TableFeatures, Product>[] = [
   {
     accessorKey: "name",
-    header: ({ column }) => (
-      <Button
-        variant="ghost"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        className="h-8 px-2"
-      >
-        Product
-        <ArrowUpDown className="ml-2 h-4 w-4" />
-      </Button>
-    ),
+    header: "Product",
     cell: ({ row }) => {
       const product = row.original;
       return (
