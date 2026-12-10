@@ -297,6 +297,15 @@ export function renderOperationalQrDataUrl(
   return canvas.toDataURL("image/png");
 }
 
+export async function renderOperationalQrBlob(
+  value: string,
+  options: { size?: number; margin?: number } = {},
+): Promise<Blob> {
+  const dataUrl = renderOperationalQrDataUrl(value, options);
+  const response = await fetch(dataUrl);
+  return response.blob();
+}
+
 function roundRect(
   ctx: CanvasRenderingContext2D,
   x: number,
