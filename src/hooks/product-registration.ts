@@ -2,6 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { productRegistrationService } from "@/services/product-registration.service";
+import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "sonner";
 import type {
   ApplyProductRegistrationInput,
   ProductRegistrationStatus,
@@ -53,6 +55,20 @@ export function useApplyProductRegistration() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PRODUCT_REG_KEYS.all });
     },
+  });
+}
+
+export function useLinkApprovedProduct() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ registrationId, productId }: { registrationId: number; productId: number }) =>
+      productRegistrationService.linkApprovedProduct(registrationId, productId),
+    onSuccess: (registration) => {
+      queryClient.invalidateQueries({ queryKey: PRODUCT_REG_KEYS.all });
+      toast.success(`${registration.registrationNumber} linked to the product catalogue`);
+    },
+    onError: (error) =>
+      toast.error(getApiErrorMessage(error, "Could not link the approved registration")),
   });
 }
 

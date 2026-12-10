@@ -42,6 +42,17 @@ export const productRegistrationService = {
     return res.data;
   },
 
+  async linkApprovedProduct(
+    registrationId: number,
+    productId: number,
+  ): Promise<ProductRegistration> {
+    const res = await api.post<ProductRegistration>(
+      `/api/product-registrations/${registrationId}/link-product`,
+      { productId },
+    );
+    return res.data;
+  },
+
   async attachDocument(
     id: number,
     documentType: string,

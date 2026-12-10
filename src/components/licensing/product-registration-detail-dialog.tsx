@@ -11,12 +11,21 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useProductRegistrationDetail, productStatusColor, productStatusLabel } from "@/hooks/product-registration";
+import { useLinkApprovedProduct } from "@/hooks/product-registration";
+import { useProducts } from "@/hooks/products";
 import {
   getApiErrorMessage,
   type ProductRegistration,
   type ProductRegistrationDocument,
 } from "@/lib/api";
 import { productRegistrationService } from "@/services/product-registration.service";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function ProductRegistrationDetailDialog({
   registration,
@@ -28,8 +37,18 @@ export function ProductRegistrationDetailDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { data, isLoading, error } = useProductRegistrationDetail(registration.id);
+  const { data: productsData } = useProducts(0, 200);
+  const linkProduct = useLinkApprovedProduct();
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [selectedProductId, setSelectedProductId] = useState("");
   const current = data?.registration ?? registration;
+  const products = productsData?.content ?? [];
+  const matchingProducts = products.filter(
+    (product) =>
+      product.name.trim().toLocaleLowerCase() ===
+      current.productName.trim().toLocaleLowerCase(),
+  );
+  const linkedProduct = products.find((product) => product.id === current.productId);
 
   const downloadDocument = async (document: ProductRegistrationDocument) => {
     setDownloadError(null);
@@ -88,6 +107,61 @@ export function ProductRegistrationDetailDialog({
                 Submitted {new Date(current.createdAt).toLocaleString()}
               </span>
             </div>
+
+            <section className="space-y-2 rounded-lg border p-4">
+              <h3 className="text-sm font-semibold">Catalogue connection</h3>
+              {current.productId ? (
+                <p className="text-sm text-muted-foreground">
+                  Linked to {linkedProduct?.name ?? `catalogue product #${current.productId}`}
+                  {linkedProduct?.sku ? ` (${linkedProduct.sku})` : ""}.
+                  Production eligibility uses this link to recognize the approval.
+                </p>
+              ) : current.status === "APPROVED" ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    This approval is not linked to a catalogue product yet. Link the matching product so production eligibility can use this regulator decision.
+                  </p>
+                  {matchingProducts.length > 0 ? (
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Select value={selectedProductId} onValueChange={(value) => setSelectedProductId(value ?? "")}>
+                        <SelectTrigger className="sm:flex-1">
+                          <SelectValue placeholder="Select matching catalogue product">
+                            {matchingProducts.find((product) => String(product.id) === selectedProductId)?.name}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {matchingProducts.map((product) => (
+                            <SelectItem key={product.id} value={String(product.id)}>
+                              {product.name} · {product.sku}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        disabled={!selectedProductId || linkProduct.isPending}
+                        onClick={() =>
+                          linkProduct.mutate({
+                            registrationId: current.id,
+                            productId: Number(selectedProductId),
+                          })
+                        }
+                      >
+                        {linkProduct.isPending ? "Linking…" : "Link approved product"}
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-warning-foreground">
+                      No catalogue product named “{current.productName}” was found. Create the exact matching catalogue product first.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  This registration has not been linked to a catalogue product.
+                </p>
+              )}
+            </section>
 
             {current.statusReason && (
               <div className="rounded-lg border border-warning/30 bg-warning/5 p-3">

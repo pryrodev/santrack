@@ -27,6 +27,7 @@ import {
   useSubmitProductRegistration,
 } from "@/hooks/product-registration";
 import { useMyLicenses } from "@/hooks/licensing";
+import { useProducts } from "@/hooks/products";
 import { getApiErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
@@ -58,6 +59,7 @@ const storageTypeLabels: Record<(typeof storageTypes)[number], string> = {
 };
 
 const productRegSchema = z.object({
+  productId: z.number().positive("Choose a product from your catalogue"),
   productName: z.string().min(2, "Product name is required"),
   brandName: z.string().optional(),
   facilityId: z.number().positive("Choose an approved manufacturing premise"),
@@ -136,6 +138,8 @@ export function RegisterProductDialog({
   onSuccess,
 }: RegisterProductDialogProps) {
   const { data: licenses } = useMyLicenses();
+  const { data: productsData, isLoading: productsLoading } = useProducts(0, 200);
+  const catalogueProducts = productsData?.content ?? [];
   const applyMutation = useApplyProductRegistration();
   const submitMutation = useSubmitProductRegistration();
 
@@ -151,6 +155,7 @@ export function RegisterProductDialog({
     resolver: zodResolver(productRegSchema),
     defaultValues: {
       productName: "",
+      productId: 0,
       brandName: "",
       intendedUse: "",
       targetConsumer: "",
@@ -174,6 +179,10 @@ export function RegisterProductDialog({
     name: "packageSizes",
   });
   const storageType = useWatch({ control: form.control, name: "storageType" });
+  const selectedProductId = useWatch({ control: form.control, name: "productId" });
+  const selectedProduct = catalogueProducts.find(
+    (product) => product.id === selectedProductId,
+  );
 
   useEffect(() => {
     if (storageType !== "REFRIGERATED" && storageType !== "FROZEN") {
@@ -215,6 +224,7 @@ export function RegisterProductDialog({
       const storageConditions = `${storageTypeLabel}${temperatureRange}: ${data.storageInstructions.trim()}`;
 
       const reg = await applyMutation.mutateAsync({
+        productId: data.productId,
         productName: data.productName,
         brandName: data.brandName || undefined,
         facilityId: data.facilityId,
@@ -312,15 +322,37 @@ export function RegisterProductDialog({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium">
-                    Product Name (Izina ry'igicuruzwa) <span className="font-bold text-red-500">*</span>
+                    Catalogue Product (Igicuruzwa kiri muri catalogue) <span className="font-bold text-red-500">*</span>
                   </Label>
-                  <Input
-                    {...form.register("productName")}
-                    placeholder="e.g. Pasteurized Whole Milk"
-                    className="h-9 text-xs"
-                  />
-                  {form.formState.errors.productName && (
-                    <p className="text-xs text-destructive">{form.formState.errors.productName.message}</p>
+                  <Select
+                    value={selectedProductId > 0 ? String(selectedProductId) : ""}
+                    onValueChange={(value) => {
+                      const product = catalogueProducts.find((item) => String(item.id) === value);
+                      if (!product) return;
+                      form.setValue("productId", product.id, { shouldDirty: true, shouldValidate: true });
+                      form.setValue("productName", product.name, { shouldDirty: true, shouldValidate: true });
+                    }}
+                    disabled={productsLoading || catalogueProducts.length === 0}
+                  >
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue placeholder={productsLoading ? "Loading products…" : "Select a catalogue product"}>
+                        {selectedProduct ? `${selectedProduct.name} · ${selectedProduct.sku}` : undefined}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {catalogueProducts.map((product) => (
+                        <SelectItem key={product.id} value={String(product.id)}>
+                          {product.name} · {product.sku}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <input type="hidden" {...form.register("productName")} />
+                  {form.formState.errors.productId && (
+                    <p className="text-xs text-destructive">{form.formState.errors.productId.message}</p>
+                  )}
+                  {catalogueProducts.length === 0 && !productsLoading && (
+                    <p className="text-xs text-muted-foreground">Add this product to your catalogue before applying for its registration.</p>
                   )}
                 </div>
                 <div className="space-y-1.5">
@@ -393,6 +425,7 @@ export function RegisterProductDialog({
                   size="sm"
                   onClick={async () => {
                     const ok = await form.trigger([
+                      "productId",
                       "productName",
                       "intendedUse",
                       "facilityId",
