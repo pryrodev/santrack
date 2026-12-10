@@ -98,7 +98,7 @@ interface CertificateDocumentProps {
 
 function CertificateDocument({ license }: CertificateDocumentProps) {
   const meta = license.premiseMetadata ?? {};
-  const verificationUrl = `${SITE_URL}/verify/license/${encodeURIComponent(license.licenseNumber)}`;
+  const verificationUrl = `${PUBLIC_APP_URL}/verify/license/${encodeURIComponent(license.licenseNumber)}`;
 
   const locationStr = buildAddress(meta.location as Record<string, string | undefined> | null);
   const signatoryName = license.issuedByName || "Director General";
