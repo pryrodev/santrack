@@ -81,7 +81,7 @@ export function RegisterProductDialog({
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [createdRegId, setCreatedRegId] = useState<number | null>(null);
-  const [uploadedDocs, setUploadedDocs] = useState<Record<string, File>>({});
+  const [uploadingDocs, setUploadingDocs] = useState<Record<string, boolean>>({});
   const [uploadProgress, setUploadProgress] = useState<Record<string, boolean>>({});
 
   const attachMutation = useAttachProductDocument(createdRegId ?? 0);
@@ -138,13 +138,15 @@ export function RegisterProductDialog({
 
   const handleFileUpload = async (docType: string, file: File) => {
     if (!createdRegId) return;
-    setUploadedDocs((prev) => ({ ...prev, [docType]: file }));
+    setUploadingDocs((prev) => ({ ...prev, [docType]: true }));
     try {
       await attachMutation.mutateAsync({ documentType: docType, file });
       setUploadProgress((prev) => ({ ...prev, [docType]: true }));
       toast.success(`${docType.replace(/_/g, " ")} uploaded`);
     } catch (err) {
       toast.error(getApiErrorMessage(err, `Failed to upload ${docType}`));
+    } finally {
+      setUploadingDocs((prev) => ({ ...prev, [docType]: false }));
     }
   };
 
@@ -351,6 +353,7 @@ export function RegisterProductDialog({
               <div className="space-y-2.5">
                 {REQUIRED_DOSSIER_DOCS.map((doc) => {
                   const isDone = uploadProgress[doc.type];
+                  const isUploading = uploadingDocs[doc.type];
                   return (
                     <div
                       key={doc.type}
@@ -364,7 +367,11 @@ export function RegisterProductDialog({
                       </div>
 
                       <div className="shrink-0">
-                        {isDone ? (
+                        {isUploading ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary" role="status" aria-live="polite">
+                            <LoaderCircle className="size-3.5 animate-spin" /> Uploading…
+                          </span>
+                        ) : isDone ? (
                           <span className="flex items-center gap-1 text-emerald-600 font-medium">
                             <CheckCircle2 className="size-4" /> Attached
                           </span>
