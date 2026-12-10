@@ -228,7 +228,7 @@ export function RegisterProductDialog({
         storageMaxTempC: data.storageMaxTempC,
         storageInstructions: data.storageInstructions.trim(),
         storageConditions,
-        rsbStandardNumber: data.rsbStandardNumber.trim() || undefined,
+        rsbStandardNumber: data.rsbStandardNumber?.trim() || undefined,
       });
 
       setCreatedRegId(reg.id);
