@@ -50,6 +50,8 @@ import {
   useCloseProduction,
 } from "@/hooks/manufacturing";
 import { useProducts } from "@/hooks/products";
+import { useFacilities } from "@/hooks/facilities";
+import { useMyLicenses } from "@/hooks/licensing";
 import {
   useIdentityPools,
   useAssignIdentities,
@@ -384,9 +386,9 @@ export default function ManufacturingPipelinePage() {
         open={newOrderOpen}
         onOpenChange={setNewOrderOpen}
         products={productsData?.content ?? []}
-        onSubmit={(productId, qty) =>
+        onSubmit={(productId, qty, facilityId) =>
           createOrder.mutate(
-            { productId, plannedQuantity: qty },
+            { productId, plannedQuantity: qty, facilityId },
             {
               onSuccess: (order) => {
                 setNewOrderOpen(false);
@@ -767,15 +769,55 @@ function NewOrderDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
   products: Array<{ id: number; name: string; sku: string | null }>;
-  onSubmit: (productId: number, qty: number) => void;
+  onSubmit: (productId: number, qty: number, facilityId: number) => void;
   pending: boolean;
 }) {
   const [productId, setProductId] = useState("");
   const [qty, setQty] = useState("");
+  const [facilityId, setFacilityId] = useState("");
+  const { data: facilities, isLoading: facilitiesLoading } = useFacilities();
+  const { data: licenses, isLoading: licensesLoading } = useMyLicenses();
+
+  const manufacturingLicenses = (licenses ?? []).filter(
+    (license) => license.activity === "MANUFACTURING",
+  );
+  const organizationLicenseCoversSites = manufacturingLicenses.some(
+    (license) =>
+      !license.facilityId && license.status === "ACTIVE" && !license.provisional,
+  );
+  const activeFacilityLicenseIds = new Set(
+    manufacturingLicenses
+      .filter(
+        (license) =>
+          license.facilityId && license.status === "ACTIVE" && !license.provisional,
+      )
+      .map((license) => license.facilityId as number),
+  );
+  const facilitiesWithTheirOwnLicense = new Set(
+    manufacturingLicenses
+      .filter((license) => license.facilityId)
+      .map((license) => license.facilityId as number),
+  );
+  const authorizedFacilities = (facilities ?? []).filter(
+    (facility) =>
+      facility.active &&
+      (activeFacilityLicenseIds.has(facility.id) ||
+        (organizationLicenseCoversSites &&
+          !facilitiesWithTheirOwnLicense.has(facility.id))),
+  );
+  const selectedFacilityId =
+    facilityId ||
+    (authorizedFacilities.length === 1
+      ? String(authorizedFacilities[0].id)
+      : "");
+  const selectedFacilityIsAuthorized = authorizedFacilities.some(
+    (facility) => String(facility.id) === selectedFacilityId,
+  );
 
   function reset() {
     setProductId("");
     setQty("");
+    setFacilityId("");
   }
 
   const items = products.map((p) => ({
@@ -796,7 +838,7 @@ function NewOrderDialog({
         <DialogHeader>
           <DialogTitle>New production run</DialogTitle>
           <DialogDescription>
-            Pick a product and how many units you plan to make. The run starts immediately.
+            Choose the licensed site, product, and planned quantity. Starting the run creates its linked batch; you’ll assign unit codes next.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
@@ -819,6 +861,39 @@ function NewOrderDialog({
               onChange={(e) => setQty(e.target.value)}
             />
           </div>
+          <div className="space-y-1.5">
+            <Label>Regulator-authorized manufacturing site</Label>
+            <Select
+              value={selectedFacilityId}
+              onValueChange={(value) => setFacilityId(value ?? "")}
+              disabled={facilitiesLoading || licensesLoading}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select the site making this product">
+                  {authorizedFacilities.find((facility) => String(facility.id) === selectedFacilityId)?.name}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {authorizedFacilities.map((facility) => (
+                  <SelectItem key={facility.id} value={String(facility.id)}>
+                    {facility.name}
+                    {facility.code ? ` (${facility.code})` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {facilitiesLoading || licensesLoading ? (
+              <p className="text-xs text-muted-foreground">Loading licensed sites…</p>
+            ) : authorizedFacilities.length === 0 ? (
+              <p className="text-xs text-danger">
+                No active site is covered by a current, non-provisional manufacturing licence. Check <Link href="/dashboard/licenses" className="underline">Licences</Link> before starting production.
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                The selected site will be recorded on this run’s batch and product trace.
+              </p>
+            )}
+          </div>
         </div>
         <DialogFooter>
           <Button
@@ -831,8 +906,17 @@ function NewOrderDialog({
             Cancel
           </Button>
           <Button
-            disabled={!productId || !qty || Number(qty) < 1 || pending}
-            onClick={() => onSubmit(Number(productId), Number(qty))}
+            disabled={
+              !productId ||
+              !qty ||
+              Number(qty) < 1 ||
+              !selectedFacilityIsAuthorized ||
+              authorizedFacilities.length === 0 ||
+              facilitiesLoading ||
+              licensesLoading ||
+              pending
+            }
+            onClick={() => onSubmit(Number(productId), Number(qty), Number(selectedFacilityId))}
           >
             {pending ? "Starting…" : "Start run"}
           </Button>
