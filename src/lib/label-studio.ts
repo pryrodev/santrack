@@ -95,7 +95,30 @@ export function parsePoolLabelCsv(csvText: string): LabelRow[] {
 
 export function verifyUrlForPayload(qrPayload: string, origin: string): string {
   const base = origin.replace(/\/$/, "");
-  return `${base}/verify/${encodeURIComponent(qrPayload)}`;
+  let payload = qrPayload.trim();
+
+  // Pool exports may already contain a verification URL. Unwrap it before
+  // building the label URL, otherwise labels end up pointing to
+  // /verify/https://.../verify/<token>.
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    if (/^https?%3a/i.test(payload) || /%2fverify%2f/i.test(payload)) {
+      try {
+        payload = decodeURIComponent(payload);
+        continue;
+      } catch {
+        // Keep the original value if it is not valid URL encoding.
+      }
+    }
+
+    const verifyMarker = payload.lastIndexOf("/verify/");
+    if (verifyMarker >= 0) {
+      payload = payload.slice(verifyMarker + "/verify/".length).split(/[?#]/, 1)[0];
+      continue;
+    }
+    break;
+  }
+
+  return `${base}/verify/${encodeURIComponent(payload)}`;
 }
 
 export const DEFAULT_PRINT_LIMIT = 100;
