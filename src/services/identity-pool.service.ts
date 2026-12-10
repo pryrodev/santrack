@@ -119,6 +119,7 @@ export interface ConfirmationResult {
   productionOrderId: number;
   orderNumber: string;
   confirmed: number;
+  alreadyRegistered: number;
   stillAwaitingProduction: number;
 }
 

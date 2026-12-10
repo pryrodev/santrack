@@ -95,6 +95,12 @@ export function useConfirmProduced() {
       qc.invalidateQueries({ queryKey: ["production-orders"] });
       qc.invalidateQueries({ queryKey: ["inventory"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
+      if (result.alreadyRegistered > 0) {
+        toast.success("Production output is already registered", {
+          description: `${result.alreadyRegistered.toLocaleString()} units are already in stock and ready to pack.`,
+        });
+        return;
+      }
       toast.success(
         `${result.confirmed.toLocaleString()} units confirmed and now in stock`,
         result.stillAwaitingProduction > 0

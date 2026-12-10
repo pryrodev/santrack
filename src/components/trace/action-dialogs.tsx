@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Loader2, Trash2 } from "lucide-react";
 import {
   Dialog,
@@ -29,6 +29,7 @@ import { SymbologyPicker } from "@/components/barcode/symbology-picker";
 import { useBarcodePreview } from "@/hooks/barcodes";
 import { useLocations } from "@/hooks/locations";
 import { useOrganizations } from "@/hooks/organizations";
+import { useResolveScan } from "@/hooks/items";
 import { barcodeService, type Symbology, type SymbologyUse } from "@/services/barcode.service";
 import type { Item, LifecycleAction } from "@/services/item.service";
 import type { ItemAction } from "@/services/trace.service";
@@ -247,15 +248,67 @@ export function PackDialog({
   onConfirm: (childQrCodes: string[]) => void;
 }) {
   const [scanned, setScanned] = useState<string[]>([]);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const scansInFlightRef = useRef(new Set<string>());
+  const resolveScan = useResolveScan();
 
-  useResetWhenOpened(open, () => setScanned([]));
+  useResetWhenOpened(open, () => {
+    setScanned([]);
+    setScanError(null);
+    scansInFlightRef.current.clear();
+  });
 
-  const add = (code: string) => {
+  const add = async (code: string) => {
     const trimmed = code.trim();
-    if (!trimmed) return;
-    // Scanning the same code twice is a slip, not an instruction to pack it
-    // twice — and the second one would be refused by the API anyway.
-    setScanned((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
+    if (!trimmed || scansInFlightRef.current.has(trimmed)) return;
+
+    scansInFlightRef.current.add(trimmed);
+    setScanError(null);
+    try {
+      let identity = trimmed;
+      try {
+        identity = decodeURIComponent(identity);
+      } catch {
+        // Keep the scanner's original value if it isn't URI encoded.
+      }
+      if (identity.includes("/verify/")) {
+        identity = identity.split("/verify/").pop()?.split(/[?#]/)[0] ?? identity;
+      }
+
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identity);
+      const isSerial = /^ST-[A-Z0-9]{1,4}-\d{6}$/i.test(identity);
+      if (!isUuid && !isSerial) {
+        setScanError("This is not a SanTrack unit code. Scan the QR or ST serial printed on a prepared pool label.");
+        return;
+      }
+      if (isUuid) identity = identity.toLowerCase();
+      if (isSerial) identity = identity.toUpperCase();
+
+      const item = await resolveScan.mutateAsync(identity);
+      if (item.kind !== "UNIT") {
+        setScanError("That is a package QR. Scan the QR on an individual bottle.");
+        return;
+      }
+      if (identity.toLowerCase() !== item.qrCode.toLowerCase() && identity !== item.code) {
+        setScanError("That barcode identifies a product, not this individual unit. Scan its unit QR or printed ST serial.");
+        return;
+      }
+
+      if (!item.holderId) {
+        setScanError("This unit code is not assigned to your organization yet. Assign the pool codes to the production run before packing.");
+        return;
+      }
+
+      // Store the canonical identity so a scanned URL or serial is never sent
+      // back as an ambiguous raw payload during the pack operation.
+      setScanned((prev) =>
+        prev.includes(item.qrCode) ? prev : [...prev, item.qrCode],
+      );
+    } catch {
+      setScanError("SanTrack could not find this unit code. Scan a unit QR or ST serial from the prepared pool labels.");
+    } finally {
+      scansInFlightRef.current.delete(trimmed);
+    }
   };
 
   return (
@@ -276,6 +329,11 @@ export function PackDialog({
         placeholder="Scan unit QR on the bottle…"
         scanning="a unit (bottle), not the box"
       />
+      {scanError && (
+        <p role="alert" className="text-xs font-medium text-destructive">
+          {scanError}
+        </p>
+      )}
 
       {scanned.length > 0 && (
         <div className="max-h-52 space-y-1.5 overflow-y-auto rounded-lg border border-border p-2">

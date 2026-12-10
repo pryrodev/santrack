@@ -557,6 +557,12 @@ export function QrScanInput({
   const lastKeyAtRef = useRef(0);
   const gunResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  useEffect(() => {
+    if (!compact) return;
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [compact]);
+
   // ── Central Accept & Duplicate Protection Pipeline ────────────────────────
   const accept = useCallback(
     (code: string) => {
@@ -612,7 +618,7 @@ export function QrScanInput({
       const gap = now - lastKeyAtRef.current;
       lastKeyAtRef.current = now;
 
-      if (event.key === "Enter") {
+      if (event.key === "Enter" || event.key === "Tab") {
         const gunCode = bufferRef.current.trim();
         const inputCode = inputRef.current?.value?.trim() || manual.trim();
 
@@ -624,6 +630,7 @@ export function QrScanInput({
           event.stopPropagation();
           accept(gunCode);
         } else if (target === inputRef.current && inputCode) {
+          if (event.key === "Tab") return;
           event.preventDefault();
           event.stopPropagation();
           accept(inputCode);
@@ -643,8 +650,10 @@ export function QrScanInput({
 
       if (gunResetTimeoutRef.current) clearTimeout(gunResetTimeoutRef.current);
       gunResetTimeoutRef.current = setTimeout(() => {
+        const completedScan = bufferRef.current.trim();
         bufferRef.current = "";
         setGunActive(false);
+        if (completedScan.length >= GUN_MIN_LENGTH) accept(completedScan);
       }, 350);
     };
 

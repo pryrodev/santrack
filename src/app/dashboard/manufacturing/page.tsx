@@ -47,7 +47,6 @@ import {
   useCompleteProduction,
   useCreateInspection,
   useInspectionEligibility,
-  useCloseProduction,
 } from "@/hooks/manufacturing";
 import { useProducts } from "@/hooks/products";
 import { useFacilities } from "@/hooks/facilities";
@@ -127,7 +126,6 @@ export default function ManufacturingPipelinePage() {
   const startProd = useStartProduction();
   const completeProd = useCompleteProduction();
   const confirmProd = useConfirmProduced();
-  const closeProd = useCloseProduction();
   const createInspection = useCreateInspection();
   const assignIdentities = useAssignIdentities();
   const registerPackage = useRegisterPackage();
@@ -329,6 +327,8 @@ export default function ManufacturingPipelinePage() {
                 onInspect={() => setInspecting(order)}
                 onAssignPool={() => setPoolDialog(order)}
                 onRegisterPackage={() => setPkgDialog(order)}
+                onConfirmOutput={() => confirmProd.mutate({ productionOrderId: order.id })}
+                confirmOutputPending={confirmProd.isPending}
                 startPending={startProd.isPending}
               />
             );
@@ -403,20 +403,15 @@ export default function ManufacturingPipelinePage() {
       <CompleteDialog
         order={completing}
         onOpenChange={(open) => !open && setCompleting(null)}
-        onSubmit={async (producedQty, expiresOn, locationId) => {
+        onSubmit={async (producedQty, expiresOn) => {
           if (!completing) return;
           await completeProd.mutateAsync({
             id: completing.id,
             data: { producedQuantity: producedQty, expiresOn: expiresOn || undefined },
           });
-          await confirmProd.mutateAsync({
-            productionOrderId: completing.id,
-            locationId: locationId || undefined,
-          });
-          await closeProd.mutateAsync(completing.id);
           setCompleting(null);
         }}
-        pending={completeProd.isPending || confirmProd.isPending || closeProd.isPending}
+        pending={completeProd.isPending}
       />
 
       <InspectDialog
@@ -455,19 +450,19 @@ export default function ManufacturingPipelinePage() {
         order={pkgDialog}
         onOpenChange={(open) => !open && setPkgDialog(null)}
         locations={locations ?? []}
-        onSubmit={(packageType, locationId) =>
-          pkgDialog?.batchId &&
-          registerPackage.mutate(
-            {
-              packageType,
-              batchId: pkgDialog.batchId,
-              productId: pkgDialog.productId,
-              locationId,
-            },
-            { onSuccess: () => setPkgDialog(null) },
-          )
-        }
-        pending={registerPackage.isPending}
+        onSubmit={async (packageType, locationId) => {
+          const order = pkgDialog;
+          if (!order?.batchId) return;
+          await confirmProd.mutateAsync({ productionOrderId: order.id, locationId });
+          await registerPackage.mutateAsync({
+            packageType,
+            batchId: order.batchId,
+            productId: order.productId,
+            locationId,
+          });
+          setPkgDialog(null);
+        }}
+        pending={confirmProd.isPending || registerPackage.isPending}
       />
 
       <GeneratePoolDialog
@@ -510,6 +505,8 @@ function LotRow({
   onInspect,
   onAssignPool,
   onRegisterPackage,
+  onConfirmOutput,
+  confirmOutputPending,
   startPending,
 }: {
   order: ProductionOrder;
@@ -526,6 +523,8 @@ function LotRow({
   onInspect: () => void;
   onAssignPool: () => void;
   onRegisterPackage: () => void;
+  onConfirmOutput: () => void;
+  confirmOutputPending: boolean;
   startPending: boolean;
 }) {
   const meta = STAGE_META[stage];
@@ -630,6 +629,18 @@ function LotRow({
 
         {stage === "PACKAGING" && (
           <div className="flex flex-wrap items-center gap-2">
+            {canPack && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onConfirmOutput}
+                disabled={confirmOutputPending}
+                className="h-8 text-xs"
+              >
+                <Boxes className="mr-1.5 size-3" />
+                {confirmOutputPending ? "Registering…" : "Register output"}
+              </Button>
+            )}
             <Link
               href="/dashboard/labels/print"
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-primary/40 bg-primary/5 px-3 text-xs font-medium text-primary hover:bg-primary/10"
@@ -939,19 +950,15 @@ function CompleteDialog({
   onSubmit: (
     producedQty: number,
     expiresOn: string,
-    locationId: number | undefined,
   ) => Promise<void>;
   pending: boolean;
 }) {
   const [qty, setQty] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
-  const [locationId, setLocationId] = useState("");
-  const { data: locations } = useLocations();
 
   function reset() {
     setQty("");
     setExpiresOn("");
-    setLocationId("");
   }
   const open = !!order;
 
@@ -967,8 +974,8 @@ function CompleteDialog({
         <DialogHeader>
           <DialogTitle>Finish run — {order?.orderNumber}</DialogTitle>
           <DialogDescription>
-            Records output and moves linked QR codes into stock. Link codes first if you have not
-            already — the finish step needs them.
+            Records the completed run and sends the lot for quality approval.
+            Units become available for packing after QC approves the lot.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
@@ -989,28 +996,7 @@ function CompleteDialog({
             </Label>
             <Input type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} />
           </div>
-          <div className="space-y-1.5">
-            <Label>
-              Storage location <span className="font-normal text-faint">(optional)</span>
-            </Label>
-            <Select value={locationId} onValueChange={(v) => setLocationId(v ?? "")}>
-              <SelectTrigger>
-                <SelectValue placeholder="Where are units stored?">
-                  {locationId
-                    ? locations?.find((l) => String(l.id) === locationId)?.name
-                    : undefined}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {(locations ?? []).map((l) => (
-                  <SelectItem key={l.id} value={String(l.id)}>
-                    {l.name}
-                    {l.code ? ` (${l.code})` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+
         </div>
         <DialogFooter>
           <Button
@@ -1025,7 +1011,7 @@ function CompleteDialog({
           <Button
             disabled={!qty || Number(qty) < 1 || pending}
             onClick={() =>
-              void onSubmit(Number(qty), expiresOn, locationId ? Number(locationId) : undefined)
+              void onSubmit(Number(qty), expiresOn)
             }
             className="bg-success text-white hover:bg-success/90"
           >
@@ -1319,7 +1305,7 @@ function RegisterPackageDialog({
   order: ProductionOrder | null;
   onOpenChange: (v: boolean) => void;
   locations: Array<{ id: number; name: string; code?: string | null }>;
-  onSubmit: (packageType: PackageType, locationId: number | undefined) => void;
+  onSubmit: (packageType: PackageType, locationId: number | undefined) => void | Promise<void>;
   pending: boolean;
 }) {
   const [pkgType, setPkgType] = useState<PackageType | "">("");
@@ -1364,28 +1350,7 @@ function RegisterPackageDialog({
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
-            <Label>
-              Storage location <span className="font-normal text-faint">(optional)</span>
-            </Label>
-            <Select value={locationId} onValueChange={(v) => setLocationId(v ?? "")}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select a bay or shelf">
-                  {locationId
-                    ? locations.find((l) => String(l.id) === locationId)?.name
-                    : undefined}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {locations.map((l) => (
-                  <SelectItem key={l.id} value={String(l.id)}>
-                    {l.name}
-                    {l.code ? ` (${l.code})` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+
 
           <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
             <ArrowRight className="size-3.5 shrink-0" />
@@ -1404,9 +1369,11 @@ function RegisterPackageDialog({
           </Button>
           <Button
             disabled={!pkgType || pending}
-            onClick={() =>
-              onSubmit(pkgType as PackageType, locationId ? Number(locationId) : undefined)
-            }
+            onClick={() => {
+              void Promise.resolve(
+                onSubmit(pkgType as PackageType, locationId ? Number(locationId) : undefined),
+              ).catch(() => {});
+            }}
             className="bg-success text-white hover:bg-success/90"
           >
             {pending ? "Registering…" : "Register package"}

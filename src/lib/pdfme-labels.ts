@@ -14,10 +14,8 @@ import {
 import type { LabelRow, LabelTemplateId } from "@/lib/label-studio";
 import { verifyUrlForPayload } from "@/lib/label-studio";
 import {
-  renderTrustQrDataUrl,
-  resolveTrustQrStyle,
+  renderOperationalQrDataUrl,
   DEFAULT_TRUST_QR_STYLE,
-  type TrustQrStyle,
 } from "@/lib/trust-qr";
 
 /** Full PDFme suite for professional packaging & label design. */
@@ -595,33 +593,28 @@ function withPrintablePageBackgrounds(template: Template): Template {
 }
 
 /**
- * pdfme’s built-in qrcode plugin draws a plain B&W matrix. Swap those
- * fields to images filled with SanTrack Trust QR so printed labels match
- * the designer preview (including per-label color edits).
+ * Render operational label QRs as complete, high-contrast matrices with a
+ * four-module quiet zone. The designer may preview branded QRs, but printed
+ * unit labels prioritize reliable decoding by phone cameras and scanners.
  */
-async function withBrandedTrustQr(
+async function withScannableTrustQr(
   template: Template,
   inputs: Record<string, string>[],
 ): Promise<{ template: Template; inputs: Record<string, string>[] }> {
-  const qrStyles = new Map<string, TrustQrStyle>();
+  const qrNames = new Set<string>();
   const schemas = (template.schemas ?? [[]]).map((page) =>
     page.map((schema) => {
       const type = String((schema as { type?: string }).type ?? "");
       const name = String((schema as { name?: string }).name ?? "");
       if (type === "qrcode" && name) {
-        qrStyles.set(
-          name,
-          resolveTrustQrStyle(
-            ((schema as { trustQr?: Partial<TrustQrStyle> }).trustQr) ?? null,
-          ),
-        );
+        qrNames.add(name);
         return { ...schema, type: "image" };
       }
       return schema;
     }),
   );
 
-  if (qrStyles.size === 0) {
+  if (qrNames.size === 0) {
     return { template, inputs };
   }
 
@@ -629,14 +622,10 @@ async function withBrandedTrustQr(
     inputs.map(async (input) => {
       const next = { ...input };
       await Promise.all(
-        [...qrStyles.entries()].map(async ([name, style]) => {
+        [...qrNames].map(async (name) => {
           const payload = next[name];
           if (!payload) return;
-          next[name] = await renderTrustQrDataUrl(payload, {
-            size: 640,
-            margin: 1,
-            style,
-          });
+          next[name] = renderOperationalQrDataUrl(payload, { size: 640, margin: 4 });
         }),
       );
       return next;
@@ -658,7 +647,7 @@ export async function generateLabelsPdf(
 ): Promise<Uint8Array> {
   const base = withPrintablePageBackgrounds(templateOverride ?? getPdfmeTemplate(templateId));
   const rawInputs = rowsToPdfmeInputs(templateId, rows, origin);
-  const { template, inputs } = await withBrandedTrustQr(base, rawInputs);
+  const { template, inputs } = await withScannableTrustQr(base, rawInputs);
 
   return generate({
     template,

@@ -257,6 +257,46 @@ export async function renderTrustQrBlob(
   return res.blob();
 }
 
+/**
+ * Print-safe QR for operational unit labels. Keeps the complete QR matrix,
+ * square high-contrast modules, and the required four-module quiet zone.
+ */
+export function renderOperationalQrDataUrl(
+  value: string,
+  options: { size?: number; margin?: number } = {},
+): string {
+  const size = Math.max(128, Math.floor(options.size ?? 640));
+  const margin = Math.max(4, Math.floor(options.margin ?? 4));
+  const qr = QRCode.create(value, { errorCorrectionLevel: "H" });
+  const moduleCount = qr.modules.size;
+  const totalModules = moduleCount + margin * 2;
+  const modulePixels = Math.max(1, Math.floor(size / totalModules));
+  const renderedSize = totalModules * modulePixels;
+  const offset = Math.floor((size - renderedSize) / 2);
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not create canvas for operational QR");
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = "#111827";
+  for (let row = 0; row < moduleCount; row++) {
+    for (let col = 0; col < moduleCount; col++) {
+      if (!qr.modules.get(row, col)) continue;
+      ctx.fillRect(
+        offset + (col + margin) * modulePixels,
+        offset + (row + margin) * modulePixels,
+        modulePixels,
+        modulePixels,
+      );
+    }
+  }
+
+  return canvas.toDataURL("image/png");
+}
+
 function roundRect(
   ctx: CanvasRenderingContext2D,
   x: number,

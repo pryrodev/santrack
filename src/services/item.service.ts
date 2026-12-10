@@ -120,7 +120,9 @@ export const itemService = {
 
   /** Get a single item by its QR code. */
   get(qrCode: string): Promise<Item> {
-    return api.get<Item>(`/api/items/${qrCode}`).then((r) => r.data);
+    return api
+      .get<Item>(`/api/items/${encodeURIComponent(qrCode)}`)
+      .then((r) => r.data);
   },
 
   /** Get the contents of a package. */
