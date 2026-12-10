@@ -17,7 +17,6 @@ import {
   MapPin,
   Package,
   PackageCheck,
-  PackagePlus,
   Printer,
   QrCode,
   RefreshCw,
@@ -232,17 +231,24 @@ export function BatchJourneyView({ batchId, batchSelector }: BatchJourneyViewPro
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between py-1 text-muted-foreground">
-                    <span>No production work order attached.</span>
+                  <div className="flex flex-col items-start justify-between gap-3 rounded-md border border-border/70 bg-background p-3 text-muted-foreground sm:flex-row sm:items-center">
+                    <div className="space-y-1">
+                      <p className="font-medium text-foreground">
+                        This lot was recorded as existing stock; it has no production work order.
+                      </p>
+                      <p>
+                        For a new run, start from Manufacturing. Its code assignment step can use a prepared pool and link those unit identities to the run’s batch.
+                      </p>
+                    </div>
                     {!hasMintedUnits && canMint && (
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-6 text-[13px] text-rwanda-green border-rwanda-green/40 hover:bg-emerald-50"
+                        className="shrink-0 text-rwanda-green border-rwanda-green/40 hover:bg-emerald-50"
                         nativeButton={false}
-                        render={<Link href="/dashboard/labels/print?template=unit" />}
+                        render={<Link href="/dashboard/manufacturing" />}
                       >
-                        <PackagePlus className="size-3 mr-1" /> Mint & Print Barcodes
+                        <Factory className="mr-1.5 size-3.5" /> Start production run
                       </Button>
                     )}
                   </div>

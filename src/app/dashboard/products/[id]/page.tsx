@@ -577,10 +577,10 @@ const batchColumns: ColumnDef<TableFeatures, Batch>[] = [
         className="h-8 text-xs"
         nativeButton={false}
         render={
-          <Link href={`/dashboard/manufacturing/trace?code=${row.original.id}`} />
+          <Link href={`/dashboard/manufacturing/trace/batch/${row.original.id}`} />
         }
       >
-        Journey
+        View lot journey
       </Button>
     ),
   },
@@ -602,15 +602,25 @@ function BatchesTab({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-base">Production Batches</CardTitle>
+            <CardTitle className="text-base">Product batches</CardTitle>
             <CardDescription>
-              Every production lot recorded for {product.name}. A batch provides the manufacturing date, plant, and shelf life when codes are scanned.
+              Production runs create their batch and link unit codes automatically. Record a lot here only if it was already manufactured outside SanTrack.
             </CardDescription>
           </div>
-          <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus className="mr-1.5 size-4" />
-            New Batch
-          </Button>
+          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<Link href="/dashboard/manufacturing" />}
+            >
+              <Factory className="mr-1.5 size-4" /> Start production run
+            </Button>
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus className="mr-1.5 size-4" />
+              Record existing lot
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -624,15 +634,23 @@ function BatchesTab({
               </div>
               <p className="font-medium">No batches created yet</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Open a batch lot before starting a production run.
+                To make new products, start a production run. It creates the batch, links unit codes, then guides quality checks and stock release. Use this page only to record stock already made.
               </p>
+              <Button
+                size="sm"
+                className="mt-4"
+                nativeButton={false}
+                render={<Link href="/dashboard/manufacturing" />}
+              >
+                <Factory className="mr-1.5 size-4" /> Start production run
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
-                className="mt-4"
+                className="ml-2 mt-4"
                 onClick={() => setCreating(true)}
               >
-                <Plus className="mr-1.5 size-4" /> Open first batch
+                <Plus className="mr-1.5 size-4" /> Record existing lot
               </Button>
             </div>
           ) : (
@@ -714,8 +732,10 @@ function NewBatchDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-md">
-        <DialogTitle>Open Production Batch</DialogTitle>
-        <DialogDescription>{productName}</DialogDescription>
+        <DialogTitle>Record an existing lot</DialogTitle>
+        <DialogDescription>
+          {productName}. Use this for stock manufactured before SanTrack. To start a new traceable production run, open Manufacturing; the run creates its own batch and links its unit codes.
+        </DialogDescription>
 
         <div className="mt-4 space-y-4">
           <div className="space-y-1.5">
