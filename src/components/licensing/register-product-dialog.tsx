@@ -114,7 +114,8 @@ const productRegSchema = z.object({
     }
   });
 
-type ProductRegFormValues = z.infer<typeof productRegSchema>;
+type ProductRegFormInput = z.input<typeof productRegSchema>;
+type ProductRegFormValues = z.output<typeof productRegSchema>;
 
 interface RegisterProductDialogProps {
   open: boolean;
@@ -146,7 +147,7 @@ export function RegisterProductDialog({
 
   const attachMutation = useAttachProductDocument(createdRegId ?? 0);
 
-  const form = useForm<ProductRegFormValues>({
+  const form = useForm<ProductRegFormInput, undefined, ProductRegFormValues>({
     resolver: zodResolver(productRegSchema),
     defaultValues: {
       productName: "",
