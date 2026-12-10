@@ -16,6 +16,8 @@ export function usePoolLabelRows(poolId: number | null) {
       return parsePoolLabelCsv(await blob.text());
     },
     enabled: poolId !== null && poolId > 0,
-    staleTime: 60_000,
+    staleTime: 10_000,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
   });
 }

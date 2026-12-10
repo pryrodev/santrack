@@ -66,6 +66,10 @@ export function LabelStudioWorkspace({
 }) {
   const { data: pool, isLoading: poolLoading } = useIdentityPool(poolId);
   const { data: rows = [] } = usePoolLabelRows(poolId);
+  const printableRows = useMemo(
+    () => rows.filter((row) => row.status.toUpperCase() !== "SOLD"),
+    [rows],
+  );
   const exportPool = useExportPool();
   const exportPoolImages = useExportPoolImages();
 
@@ -131,10 +135,10 @@ export function LabelStudioWorkspace({
 
   // Set initial default print limit to pool size if smaller
   useEffect(() => {
-    if (rows.length > 0 && rows.length < DEFAULT_PRINT_LIMIT) {
-      setPrintLimit(rows.length);
+    if (printableRows.length > 0 && printableRows.length < DEFAULT_PRINT_LIMIT) {
+      setPrintLimit(printableRows.length);
     }
-  }, [rows.length]);
+  }, [printableRows.length]);
 
   const handleTemplateChange = useCallback((next: Template) => {
     setTemplate(next);
@@ -265,6 +269,7 @@ export function LabelStudioWorkspace({
   };
 
   const currentRow: LabelRow = useMemo(() => {
+    if (printableRows[0]) return printableRows[0];
     if (rows[0]) return rows[0];
     return {
       serial: "ST-SAMPLE-000001",
@@ -275,7 +280,7 @@ export function LabelStudioWorkspace({
       batchCode: "LOT-01",
       createdAt: new Date().toISOString(),
     };
-  }, [rows, pool?.productName, pool?.productSku]);
+  }, [printableRows, rows, pool?.productName, pool?.productSku]);
 
   const designerPreviewValues = useMemo(
     () => labelRowToPdfmeInput(preset, currentRow, origin),
@@ -283,11 +288,11 @@ export function LabelStudioWorkspace({
   );
 
   const effectivePrintLimit = useMemo(() => {
-    return Math.min(printLimit, rows.length || DEFAULT_PRINT_LIMIT);
-  }, [printLimit, rows.length]);
+    return Math.min(printLimit, printableRows.length);
+  }, [printLimit, printableRows.length]);
 
   const generateBatchPdf = useCallback(async () => {
-    const batch = rows.slice(0, effectivePrintLimit);
+    const batch = printableRows.slice(0, effectivePrintLimit);
     if (batch.length === 0) {
       toast.error("No codes available in this pool to print");
       return null;
@@ -301,7 +306,7 @@ export function LabelStudioWorkspace({
     } finally {
       setBusy(false);
     }
-  }, [rows, effectivePrintLimit, preset, origin, template]);
+  }, [printableRows, effectivePrintLimit, preset, origin, template]);
 
   const recordPrintJob = useCallback(
     async (count: number) => {
@@ -322,7 +327,7 @@ export function LabelStudioWorkspace({
   const handleDownload = async () => {
     const pdf = await generateBatchPdf();
     if (pdf) {
-      const count = Math.min(rows.length, effectivePrintLimit);
+      const count = Math.min(printableRows.length, effectivePrintLimit);
       downloadPdfBytes(
         pdf,
         `pool-${poolId}-${preset}-${count}-labels.pdf`,
@@ -364,13 +369,13 @@ export function LabelStudioWorkspace({
   const hostKey = `${poolId}-${preset}-v${hostVersion}`;
 
   const quantityOptions = useMemo(() => {
-    const total = rows.length || 10;
+    const total = printableRows.length;
     const base = [10, 25, 50, 100, 250, 500].filter((n) => n <= total);
     if (!base.includes(total) && total > 0) {
       base.push(total);
     }
     return base.sort((a, b) => a - b);
-  }, [rows.length]);
+  }, [printableRows.length]);
 
   if (poolLoading) {
     return (
@@ -427,7 +432,10 @@ export function LabelStudioWorkspace({
           <div className="min-w-0 leading-tight">
             <p className="truncate text-xs font-semibold text-foreground">Label studio</p>
             <p className="truncate text-[10px] text-muted-foreground">
-              Pool {poolId} · {rows.length.toLocaleString()} codes
+              Pool {poolId} · {printableRows.length.toLocaleString()} printable
+              {rows.length !== printableRows.length
+                ? ` of ${rows.length.toLocaleString()} codes`
+                : " codes"}
               {pool?.productName ? ` · ${pool.productName}` : ""}
             </p>
           </div>
@@ -535,7 +543,7 @@ export function LabelStudioWorkspace({
                     effectivePrintLimit === n && "bg-primary-light font-semibold",
                   )}
                 >
-                  {n === rows.length ? `All (${n})` : n}
+                  {n === printableRows.length ? `All (${n})` : n}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -545,7 +553,7 @@ export function LabelStudioWorkspace({
             size="sm"
             className="h-8 gap-1.5 bg-primary px-2.5 text-[13px] font-semibold text-white shadow-xs hover:bg-primary/90"
             onClick={() => void handleDownload()}
-            disabled={busy || rows.length === 0}
+            disabled={busy || printableRows.length === 0}
             title={`Download ${effectivePrintLimit} labels as PDF`}
           >
             {busy ? (
