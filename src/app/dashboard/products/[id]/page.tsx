@@ -58,6 +58,7 @@ import {
   SymbologyNote,
 } from "@/components/barcode/symbology-picker";
 import { useProduct, useProducts, useUpdateProduct } from "@/hooks/products";
+import { useMyLicenses } from "@/hooks/licensing";
 import {
   BASE_UNIT_OPTIONS,
   PACK_UNIT_OPTIONS,
@@ -671,6 +672,15 @@ function NewBatchDialog({
 }) {
   const createMutation = useCreateBatch();
   const { data: facilities } = useFacilities();
+  const { data: licenses, isLoading: licensesLoading } = useMyLicenses();
+  const approvedFacilities = (facilities ?? []).filter(
+    (facility) =>
+      facility.active &&
+      licenses?.some(
+        (license) =>
+          license.facilityId === facility.id && license.status === "ACTIVE",
+      ),
+  );
 
   const today = new Date().toISOString().slice(0, 10);
   const [batchCode, setBatchCode] = useState(() => {
@@ -745,11 +755,16 @@ function NewBatchDialog({
               className="h-9 w-full rounded-md border border-border bg-card px-3 text-sm text-foreground"
             >
               <option value="">Not recorded</option>
-              {(facilities ?? []).map((facility) => (
+              {approvedFacilities.map((facility) => (
                 <option key={facility.id} value={facility.id}>
                   {facility.name}
                 </option>
               ))}
+              {!licensesLoading && approvedFacilities.length === 0 && (
+                <option value="no-approved-sites" disabled>
+                  No approved active sites available
+                </option>
+              )}
             </select>
             <p className="text-xs text-muted-foreground">
               Named on consumer scan as the plant it came from.
