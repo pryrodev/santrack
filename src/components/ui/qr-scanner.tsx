@@ -96,10 +96,15 @@ function CompactCamera({
 
   const [phase, setPhase] = useState<ScannerPhase>("initializing");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [cameraReady, setCameraReady] = useState(false);
 
   const phaseRef = useRef<ScannerPhase>("initializing");
   const scanLoopIdRef = useRef<number | null>(null);
   const lastDetectionTimeRef = useRef(0);
+  const lastEmittedCodeRef = useRef("");
+  const lastEmittedAtRef = useRef(0);
+  const onScanRef = useRef(onScan);
+  onScanRef.current = onScan;
 
   const updatePhase = useCallback((next: ScannerPhase) => {
     phaseRef.current = next;
@@ -116,6 +121,7 @@ function CompactCamera({
 
     const startCamera = async () => {
       setErrorMessage(null);
+      setCameraReady(false);
       updatePhase("initializing");
 
       // Stop any existing tracks before opening a new stream
@@ -165,10 +171,12 @@ function CompactCamera({
         }
 
         if (!isCancelled) {
+          setCameraReady(true);
           updatePhase("searching");
         }
       } catch (err) {
         if (isCancelled) return;
+        setCameraReady(false);
         updatePhase("error");
         const msg = err instanceof Error ? err.message : String(err);
         if (
@@ -210,7 +218,7 @@ function CompactCamera({
 
   // ── High-Performance Scanning Loop ────────────────────────────────────────
   useEffect(() => {
-    if (phase === "error" || phase === "initializing") return;
+    if (!cameraReady) return;
 
     let isScanning = true;
     let lastScanTime = 0;
@@ -303,7 +311,7 @@ function CompactCamera({
 
       // Reset temporary 'detected' state to 'searching' if lost
       if (
-        phaseRef.current === "detected" &&
+        (phaseRef.current === "detected" || phaseRef.current === "scanned") &&
         timestamp - lastDetectionTimeRef.current > 700
       ) {
         updatePhase("searching");
@@ -322,10 +330,6 @@ function CompactCamera({
             const first = results[0];
             detectedCode = first.rawValue;
             drawBoundingBox(first.boundingBox, vw, vh);
-            lastDetectionTimeRef.current = timestamp;
-            if (phaseRef.current !== "detected") {
-              updatePhase("detected");
-            }
           }
         } catch {
           // Native detector error, fall back to ZXing
@@ -346,18 +350,17 @@ function CompactCamera({
 
       // ── Step 3: Handle Decoded Code ───────────────────────────────────────
       if (detectedCode) {
+        lastDetectionTimeRef.current = timestamp;
         updatePhase("scanned");
-        onScan(detectedCode);
-
-        // Keep camera active and resume scanning after brief feedback
-        setTimeout(() => {
-          if (isScanning) {
-            updatePhase("searching");
-            clearOverlay();
-            scanLoopIdRef.current = requestAnimationFrame(processFrame);
-          }
-        }, 800);
-        return;
+        const now = Date.now();
+        if (
+          detectedCode !== lastEmittedCodeRef.current ||
+          now - lastEmittedAtRef.current > 1500
+        ) {
+          lastEmittedCodeRef.current = detectedCode;
+          lastEmittedAtRef.current = now;
+          onScanRef.current(detectedCode);
+        }
       }
 
       scanLoopIdRef.current = requestAnimationFrame(processFrame);
@@ -373,7 +376,7 @@ function CompactCamera({
       }
       clearOverlay();
     };
-  }, [phase, onScan, updatePhase]);
+  }, [cameraReady, updatePhase]);
 
   // Error state display
   if (phase === "error" || errorMessage) {
