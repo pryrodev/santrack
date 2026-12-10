@@ -130,10 +130,48 @@ export function bindFieldsForKind(kind: string): typeof LABEL_BIND_FIELDS {
 }
 
 function templateStorageKey(poolId: number, preset: LabelTemplateId): string {
-  // The unit template was rebuilt after correcting Fabric's coordinate origin.
-  // Keep its old saved geometry from overriding the corrected default layout.
-  const templateVersion = preset === "unit" ? ":v2" : "";
+  // Unit sticker geometry is versioned so the QR print-size migration is applied.
+  const templateVersion = preset === "unit" ? ":v3" : "";
   return `santrack-label-template:${poolId}:${preset}${templateVersion}`;
+}
+
+function enlargeUnitLabelQr(template: Template): Template {
+  type MutableSchema = {
+    name?: string;
+    type?: string;
+    width?: number;
+    height?: number;
+    position?: { x: number; y: number };
+  };
+  const schemas = (template.schemas ?? []) as unknown as MutableSchema[][];
+  const allSchemas = schemas.flat();
+  const qr = allSchemas.find((schema) => schema.name === "qr" && schema.type === "qrcode");
+  if (!qr || ((qr.width ?? 0) >= 21.5 && (qr.height ?? 0) >= 21.5)) return template;
+
+  qr.position = { x: 26.5, y: 1.5 };
+  qr.width = 21.5;
+  qr.height = 21.5;
+  for (const schema of allSchemas) {
+    if (["productName", "serial", "batchLine", "hint"].includes(schema.name ?? "")) {
+      schema.width = 23;
+    } else if (schema.name === "accentRule") {
+      schema.width = 23;
+    } else if (schema.name === "flagStripeBlue") {
+      schema.position = { x: 2.5, y: 20.2 };
+      schema.width = 6.5;
+    } else if (schema.name === "flagStripeYellow") {
+      schema.position = { x: 9.5, y: 20.2 };
+      schema.width = 6.5;
+    } else if (schema.name === "flagStripeGreen") {
+      schema.position = { x: 16.5, y: 20.2 };
+      schema.width = 6.5;
+    } else if (schema.name === "trustMark") {
+      schema.position = { x: 26.5, y: 25 };
+      schema.width = 21.5;
+      schema.height = 3;
+    }
+  }
+  return template;
 }
 
 export function loadSavedTemplate(
@@ -142,9 +180,16 @@ export function loadSavedTemplate(
 ): Template | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = localStorage.getItem(templateStorageKey(poolId, preset));
+    const currentKey = templateStorageKey(poolId, preset);
+    const current = localStorage.getItem(currentKey);
+    if (current) return JSON.parse(current) as Template;
+
+    const legacyKey = `santrack-label-template:${poolId}:${preset}:v2`;
+    const raw = preset === "unit" ? localStorage.getItem(legacyKey) : null;
     if (!raw) return null;
-    return JSON.parse(raw) as Template;
+    const migrated = enlargeUnitLabelQr(JSON.parse(raw) as Template);
+    localStorage.setItem(currentKey, JSON.stringify(migrated));
+    return migrated;
   } catch {
     return null;
   }
