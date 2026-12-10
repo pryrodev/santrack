@@ -4,6 +4,7 @@ import { licenseService } from "@/services/license.service";
 import { organizationKeys } from "@/hooks/organizations";
 import type {
   ApplyLicenseInput,
+  License,
   LicenseDecision,
   CreateLicenseCategoryInput,
   UpdateLicenseCategoryInput,
@@ -250,9 +251,17 @@ export function useReviewLicense() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (licenseId: number) => licenseService.review(licenseId),
-    onSuccess: () => {
+    onSuccess: (updatedLicense) => {
+      queryClient.setQueryData<License[]>(licenseKeys.queue(), (current) =>
+        current?.map((license) =>
+          license.id === updatedLicense.id ? updatedLicense : license,
+        ),
+      );
       queryClient.invalidateQueries({ queryKey: licenseKeys.queue() });
       queryClient.invalidateQueries({ queryKey: licenseKeys.my() });
+      queryClient.invalidateQueries({
+        queryKey: licenseKeys.history(updatedLicense.id),
+      });
     },
   });
 }

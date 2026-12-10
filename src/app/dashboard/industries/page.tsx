@@ -646,6 +646,7 @@ function IndustriesWorkspace() {
               data={filteredIndustries}
               pageSize={10}
               showPagination={true}
+              showFilter={false}
               noBorder
             />
           )}

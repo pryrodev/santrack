@@ -21,6 +21,7 @@ import {
 } from "@/hooks/licensing";
 import { usePendingRegistrations, useIncomingConsultations } from "@/hooks/organizations";
 import { api, getApiErrorMessage, type License, type LicenseDocument } from "@/lib/api";
+import { licenseService } from "@/services/license.service";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PageTabs, TabsContent } from "@/components/ui/page-tabs";
@@ -62,6 +63,25 @@ import {
 
 function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleDateString() : "—";
+}
+
+function formatDateTime(
+  value: string | null,
+): { date: string; time: string } | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return {
+    date: date.toLocaleDateString(undefined, {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }),
+    time: date.toLocaleTimeString(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  };
 }
 
 function formatBytes(bytes: number): string {
@@ -152,11 +172,11 @@ function DocumentPreviewModal({
     setLoading(true);
     setFetchError(null);
 
-    api
-      .get(`/licenses/documents/${doc.id}`, { responseType: "blob" })
-      .then((res) => {
+    licenseService
+      .downloadDocument(doc.id)
+      .then((content) => {
         objectUrl = URL.createObjectURL(
-          new Blob([res.data], { type: doc.contentType })
+          new Blob([content], { type: doc.contentType })
         );
         setBlobUrl(objectUrl);
       })
@@ -259,9 +279,11 @@ function DocumentPreviewModal({
 function ReviewDialog({
   license: lic,
   onClose,
+  onLicenseUpdated,
 }: {
   license: License;
   onClose: () => void;
+  onLicenseUpdated: (license: License) => void;
 }) {
   const reviewMutation = useReviewLicense();
   const decideMutation = useDecideOnLicense();
@@ -274,7 +296,8 @@ function ReviewDialog({
   const handleStartReview = async () => {
     setError(null);
     try {
-      await reviewMutation.mutateAsync(lic.id);
+      const updatedLicense = await reviewMutation.mutateAsync(lic.id);
+      onLicenseUpdated(updatedLicense);
     } catch (err) {
       setError(getApiErrorMessage(err));
     }
@@ -715,35 +738,50 @@ function RegulatorWorkspace() {
 
   const columns: ColumnDef<TableFeatures, License>[] = [
     {
-      accessorKey: "organizationName",
+      id: "organizationName",
+      accessorFn: (license) =>
+        `${license.organizationName} ${license.licenseNumber}`,
       header: "Applicant",
       cell: ({ row }) => (
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
           <Building2 className="size-4 shrink-0 text-muted-foreground" />
-          <span className="text-sm font-medium">{row.getValue("organizationName")}</span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-foreground">
+              {row.original.organizationName}
+            </p>
+            <p className="truncate font-mono text-xs text-muted-foreground">
+              {row.original.licenseNumber}
+            </p>
+          </div>
         </div>
       ),
     },
     {
-      accessorKey: "licenseNumber",
-      header: "Licence",
-      cell: ({ row }) => (
-        <span className="font-mono text-sm">{row.getValue("licenseNumber")}</span>
-      ),
-    },
-    {
       accessorKey: "categoryName",
-      header: "Category",
+      header: "Licence scope",
       cell: ({ row }) => (
-        <span className="text-sm">{row.getValue("categoryName")}</span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium">{row.original.categoryName}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {row.original.activity}
+          </p>
+        </div>
       ),
     },
     {
-      accessorKey: "activity",
-      header: "Activity",
-      cell: ({ row }) => (
-        <span className="text-sm text-muted-foreground">{row.getValue("activity")}</span>
-      ),
+      accessorKey: "createdAt",
+      header: "Created",
+      cell: ({ row }) => {
+        const createdAt = formatDateTime(row.original.createdAt);
+        return createdAt ? (
+          <div className="whitespace-nowrap">
+            <p className="text-sm">{createdAt.date}</p>
+            <p className="text-xs text-muted-foreground">{createdAt.time}</p>
+          </div>
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
+        );
+      },
     },
     {
       accessorKey: "status",
@@ -843,6 +881,7 @@ function RegulatorWorkspace() {
                       filterPlaceholder="Search by applicant or licence number…"
                       filterColumn="organizationName"
                       pageSize={10}
+                      tableClassName="min-w-[860px]"
                       noBorder
                     />
                   ) : (
@@ -900,6 +939,7 @@ function RegulatorWorkspace() {
           key={selectedLicense.id}
           license={selectedLicense}
           onClose={() => setSelectedLicense(null)}
+          onLicenseUpdated={setSelectedLicense}
         />
       )}
 

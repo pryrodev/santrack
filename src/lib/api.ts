@@ -379,6 +379,7 @@ export interface UpdateLicenseCategoryInput {
 export interface License {
   id: number;
   licenseNumber: string;
+  createdAt: string;
   status: LicenseStatus;
   provisional: boolean;
   organizationId: number;
@@ -524,6 +525,15 @@ export type ProductRegistrationStatus =
   | "EXPIRED"
   | "CANCELLED";
 
+export type ProductStorageType = "AMBIENT" | "REFRIGERATED" | "FROZEN" | "OTHER";
+
+export interface ProductRegistrationIngredient {
+  name: string;
+  percentage?: number;
+  purpose?: string;
+  allergens?: string;
+}
+
 export interface ProductRegistration {
   id: number;
   registrationNumber: string;
@@ -531,10 +541,15 @@ export interface ProductRegistration {
   brandName?: string | null;
   intendedUse?: string | null;
   targetConsumer?: string | null;
-  ingredients?: Array<{ name: string; percentage?: number; purpose?: string }>;
+  ingredients?: ProductRegistrationIngredient[];
   netContents?: string[];
   shelfLifeMonths?: number | null;
+  sampleExpiryDate?: string | null;
   storageConditions?: string | null;
+  storageType?: ProductStorageType | null;
+  storageMinTempC?: number | null;
+  storageMaxTempC?: number | null;
+  storageInstructions?: string | null;
   rsbStandardNumber?: string | null;
   status: ProductRegistrationStatus;
   statusReason?: string | null;
@@ -577,15 +592,20 @@ export interface ProductRegistrationEvent {
 export interface ApplyProductRegistrationInput {
   productName: string;
   brandName?: string;
-  facilityId?: number;
+  facilityId: number;
   productId?: number;
   categoryId?: number;
-  intendedUse?: string;
+  intendedUse: string;
   targetConsumer?: string;
-  ingredients?: Array<{ name: string; percentage?: number; purpose?: string }>;
-  netContents?: string[];
+  ingredients: ProductRegistrationIngredient[];
+  netContents: string[];
   shelfLifeMonths?: number;
+  sampleExpiryDate: string;
   storageConditions?: string;
+  storageType: ProductStorageType;
+  storageMinTempC?: number;
+  storageMaxTempC?: number;
+  storageInstructions: string;
   rsbStandardNumber?: string;
 }
 
