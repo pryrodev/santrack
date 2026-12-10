@@ -57,7 +57,13 @@ import {
   SymbologyPicker,
   SymbologyNote,
 } from "@/components/barcode/symbology-picker";
-import { useProduct, useUpdateProduct } from "@/hooks/products";
+import { useProduct, useProducts, useUpdateProduct } from "@/hooks/products";
+import {
+  BASE_UNIT_OPTIONS,
+  PACK_UNIT_OPTIONS,
+  mergeUnitOptions,
+  UnitPicker,
+} from "@/components/products/unit-picker";
 import { useBatches, useCreateBatch } from "@/hooks/batches";
 import { useFacilities } from "@/hooks/facilities";
 import { useIdentityPools } from "@/hooks/identity-pools";
@@ -346,6 +352,16 @@ function ProductDetailsCard({
   };
 }) {
   const updateProduct = useUpdateProduct();
+  const { data: productsData } = useProducts(0, 200);
+  const products = productsData?.content ?? [];
+  const baseUnitOptions = mergeUnitOptions(
+    BASE_UNIT_OPTIONS,
+    [...products.map((item) => item.baseUnit), product.baseUnit],
+  );
+  const packUnitOptions = mergeUnitOptions(
+    PACK_UNIT_OPTIONS,
+    [...products.map((item) => item.packUnit), product.packUnit],
+  );
   const [editOpen, setEditOpen] = useState(false);
   const [baseUnit, setBaseUnit] = useState(product.baseUnit ?? "");
   const [packUnit, setPackUnit] = useState(product.packUnit ?? "");
@@ -423,20 +439,24 @@ function ProductDetailsCard({
           <div className="space-y-3 py-2">
             <div className="space-y-2">
               <Label htmlFor="edit-base-unit">Base unit</Label>
-              <Input
-                id="edit-base-unit"
+              <UnitPicker
                 value={baseUnit}
-                onChange={(e) => setBaseUnit(e.target.value)}
-                placeholder="e.g. BOTTLE"
+                onChange={setBaseUnit}
+                options={baseUnitOptions}
+                id="edit-base-unit"
+                placeholder="Select a base unit"
+                dialogTitle="Add a base unit"
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-pack-unit">Pack unit</Label>
-              <Input
-                id="edit-pack-unit"
+              <UnitPicker
                 value={packUnit}
-                onChange={(e) => setPackUnit(e.target.value)}
-                placeholder="e.g. CARTON"
+                onChange={setPackUnit}
+                options={packUnitOptions}
+                id="edit-pack-unit"
+                placeholder="Select a pack unit"
+                dialogTitle="Add a pack unit"
               />
             </div>
             <div className="space-y-2">

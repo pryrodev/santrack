@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AlertCircle, Package, Plus } from "lucide-react";
+import { AlertCircle, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import {
@@ -22,11 +22,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { SymbologyPanelPicker } from "@/components/barcode/symbology-panel-picker";
 import { CreateBrandDialog } from "@/components/products/create-brand-dialog";
 import {
-  Dialog,
-  DialogDescription,
-  DialogPopup,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  BASE_UNIT_OPTIONS,
+  PACK_UNIT_OPTIONS,
+  mergeUnitOptions,
+  UnitPicker,
+} from "@/components/products/unit-picker";
 
 import { useSymbologies } from "@/hooks/barcodes";
 import {
@@ -59,35 +59,6 @@ const schema = z.object({
 });
 
 type FormValues = z.infer<typeof schema>;
-
-const BASE_UNIT_OPTIONS = [
-  "Each",
-  "Piece",
-  "Bottle",
-  "Can",
-  "Jar",
-  "Bag",
-  "Sachet",
-  "Kilogram",
-  "Gram",
-  "Litre",
-  "Millilitre",
-  "Metre",
-  "Pair",
-  "Roll",
-];
-
-const PACK_UNIT_OPTIONS = [
-  "Pack",
-  "Box",
-  "Carton",
-  "Case",
-  "Crate",
-  "Sack",
-  "Tray",
-  "Bundle",
-  "Pallet",
-];
 
 /** Pick the usual retail print format from how many digits the GTIN has. */
 function symbologyFromGtin(raw: string): Symbology | undefined {
@@ -339,6 +310,7 @@ export default function NewProductPage() {
                           value={field.value}
                           onChange={field.onChange}
                           options={baseUnitOptions}
+                          id="product-base-unit"
                           placeholder="Select a base unit"
                           dialogTitle="Add a base unit"
                         />
@@ -361,6 +333,7 @@ export default function NewProductPage() {
                           value={field.value}
                           onChange={field.onChange}
                           options={packUnitOptions}
+                          id="product-pack-unit"
                           placeholder="Select a pack unit"
                           dialogTitle="Add a pack unit"
                         />
@@ -503,111 +476,5 @@ export default function NewProductPage() {
         }
       />
     </div>
-  );
-}
-
-function mergeUnitOptions(
-  defaults: string[],
-  savedUnits: Array<string | null | undefined>,
-): string[] {
-  const options = new Map<string, string>();
-  for (const unit of [...defaults, ...savedUnits]) {
-    const value = unit?.trim();
-    if (value && !options.has(value.toLocaleLowerCase())) {
-      options.set(value.toLocaleLowerCase(), value);
-    }
-  }
-  return [...options.values()];
-}
-
-function UnitPicker({
-  value,
-  onChange,
-  options,
-  placeholder,
-  dialogTitle,
-}: {
-  value: string | undefined;
-  onChange: (value: string) => void;
-  options: string[];
-  placeholder: string;
-  dialogTitle: string;
-}) {
-  const [addOpen, setAddOpen] = useState(false);
-  const [newUnit, setNewUnit] = useState("");
-  const addValue = "__add_new_unit__";
-
-  const saveUnit = () => {
-    const unit = newUnit.trim();
-    if (!unit) return;
-    const existing = options.find(
-      (option) => option.toLocaleLowerCase() === unit.toLocaleLowerCase(),
-    );
-    onChange(existing ?? unit);
-    setNewUnit("");
-    setAddOpen(false);
-  };
-
-  return (
-    <>
-      <Select
-        value={value || undefined}
-        onValueChange={(nextValue) => {
-          if (nextValue === addValue) {
-            setAddOpen(true);
-            return;
-          }
-          if (nextValue !== null) onChange(nextValue);
-        }}
-      >
-        <SelectTrigger className="h-10 w-full">
-          <SelectValue placeholder={placeholder}>{value || undefined}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((unit) => (
-            <SelectItem key={unit} value={unit}>
-              {unit}
-            </SelectItem>
-          ))}
-          <SelectItem value={addValue}>
-            <span className="inline-flex items-center gap-2 text-primary">
-              <Plus className="size-3.5" /> Add a new unit…
-            </span>
-          </SelectItem>
-        </SelectContent>
-      </Select>
-
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogPopup className="max-w-sm">
-          <DialogTitle>{dialogTitle}</DialogTitle>
-          <DialogDescription className="mt-1">
-            After you save this product, this unit will be available for future products.
-          </DialogDescription>
-          <div className="mt-4 space-y-3">
-            <Input
-              autoFocus
-              value={newUnit}
-              onChange={(event) => setNewUnit(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  saveUnit();
-                }
-              }}
-              placeholder="e.g. Bucket"
-              maxLength={40}
-            />
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setAddOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="button" onClick={saveUnit} disabled={!newUnit.trim()}>
-                Use this unit
-              </Button>
-            </div>
-          </div>
-        </DialogPopup>
-      </Dialog>
-    </>
   );
 }
