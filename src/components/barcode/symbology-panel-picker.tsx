@@ -167,30 +167,23 @@ export function SymbologyPanelPicker({
           {selectedSpec ? (
             <div className="space-y-3">
               {/* Centered Large Barcode Graphic */}
-              <div className="flex items-center justify-center p-3 rounded-lg border border-border/50 bg-slate-100 dark:bg-muted/10 h-32">
+              <div className="flex h-52 items-center justify-center rounded-lg border border-border/50 bg-slate-100 p-3 dark:bg-muted/10">
                 <BarcodePreview
                   symbology={selectedSpec.symbology}
                   value={previewValue?.trim() || selectedSpec.example}
-                  scale={4}
+                  scale={6}
                   showText={selectedSpec.printsText}
-                  className="max-h-28 max-w-full object-contain"
+                  className="max-h-44 max-w-full object-contain"
                 />
               </div>
 
-              {/* Specification Details */}
-              <div className="space-y-1 text-xs">
+              <div className="flex min-h-7 items-center gap-2 text-xs">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-foreground">{selectedSpec.label}</span>
                   <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground font-mono">
                     {selectedSpec.dimension}
                   </span>
                 </div>
-                <p className="text-muted-foreground text-[13px] leading-relaxed line-clamp-2">
-                  {selectedSpec.purpose}
-                </p>
-                <p className="text-[13px] text-muted-foreground/80 truncate">
-                  <span className="font-medium text-foreground">Accepts:</span> {selectedSpec.accepts}
-                </p>
               </div>
             </div>
           ) : (

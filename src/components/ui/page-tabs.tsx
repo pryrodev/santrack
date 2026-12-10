@@ -22,6 +22,10 @@ export type PageTabItem = {
   icon?: ComponentType<{ className?: string }>;
   /** Shown only when greater than 0. */
   count?: number;
+  /** Show the count badge when count is 0. */
+  showZeroCount?: boolean;
+  /** Optional formatted text for the count badge. */
+  countText?: string;
   badgeVariant?: PageTabBadgeVariant;
 };
 
@@ -55,7 +59,9 @@ export function PageTabs({
       >
         {items.map((item) => {
           const Icon = item.icon;
-          const showCount = typeof item.count === "number" && item.count > 0;
+          const showCount =
+            typeof item.count === "number" &&
+            (item.count > 0 || item.showZeroCount);
           return (
             <TabsTrigger
               key={item.value}
@@ -69,7 +75,7 @@ export function PageTabs({
                   variant={item.badgeVariant ?? "secondary"}
                   className="h-5 min-h-5 rounded-full px-1.5 text-[10px]"
                 >
-                  {item.count}
+                  {item.countText ?? item.count}
                 </Badge>
               ) : null}
             </TabsTrigger>

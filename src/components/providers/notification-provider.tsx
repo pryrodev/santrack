@@ -10,10 +10,12 @@ import {
   type ReactNode,
 } from "react";
 import { io, Socket } from "socket.io-client";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { getAuthToken } from "@/lib/auth";
 import { actionLabel } from "@/lib/notification-intelligence";
+import { PRODUCT_REG_KEYS } from "@/hooks/product-registration";
 
 export interface Notification {
   id: number;
@@ -51,6 +53,7 @@ function apiBase(): string {
 }
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const socketRef = useRef<Socket | null>(null);
   const [connected, setConnected] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -83,12 +86,18 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
       socketRef.current = socket;
 
-      socket.on("connect", () => setConnected(true));
+      socket.on("connect", () => {
+        setConnected(true);
+        loadRest();
+      });
       socket.on("disconnect", () => setConnected(false));
 
       socket.on("notification", (notification: Notification) => {
         setNotifications((prev) => [notification, ...prev].slice(0, 50));
         setUnreadCount((prev) => prev + 1);
+        if (notification.module === "product-registration") {
+          void queryClient.invalidateQueries({ queryKey: PRODUCT_REG_KEYS.all });
+        }
         toast(notification.title, {
           description: notification.message,
           action: notification.actionUrl
@@ -102,11 +111,15 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         });
       });
 
+      socket.on("product_registration_updated", () => {
+        void queryClient.invalidateQueries({ queryKey: PRODUCT_REG_KEYS.all });
+      });
+
       socket.on("unread_count", (data: { count: number }) => {
         setUnreadCount(data.count);
       });
     },
-    [],
+    [loadRest, queryClient],
   );
 
   useEffect(() => {

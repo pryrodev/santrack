@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { CheckCircle2, Eye, LoaderCircle, Package, X } from "lucide-react";
+import {
+  CheckCircle2,
+  Download,
+  Eye,
+  FileText,
+  LoaderCircle,
+  Package,
+  X,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,15 +21,21 @@ import {
   productStatusColor,
   productStatusLabel,
   useDecideProductRegistration,
+  useProductRegistrationDetail,
   useProductRegistrationQueue,
   useStartProductReview,
 } from "@/hooks/product-registration";
-import { getApiErrorMessage, type ProductRegistration } from "@/lib/api";
+import {
+  getApiErrorMessage,
+  type ProductRegistration,
+  type ProductRegistrationDocument,
+} from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { productRegistrationService } from "@/services/product-registration.service";
 
 type DecisionType = "APPROVE" | "REQUEST_CHANGES" | "REJECT";
 
-export function ProductRegistrationQueue() {
+export function ProductRegistrationQueue({ showHeader = true }: { showHeader?: boolean }) {
   const { data: queue = [], isLoading } = useProductRegistrationQueue();
   const [selected, setSelected] = useState<ProductRegistration | null>(null);
 
@@ -82,13 +96,15 @@ export function ProductRegistrationQueue() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-2">
-        <Package className="size-4 text-primary" />
-        <h2 className="text-base font-semibold">Product registrations</h2>
-        <Badge variant="outline" className="ml-auto">
-          {queue.length} pending
-        </Badge>
-      </div>
+      {showHeader ? (
+        <div className="flex items-center gap-2">
+          <Package className="size-4 text-primary" />
+          <h2 className="text-base font-semibold">Product registrations</h2>
+          <Badge variant="outline" className="ml-auto">
+            {queue.length} pending
+          </Badge>
+        </div>
+      ) : null}
       <Card>
         <CardContent className="pt-6">
           {isLoading ? (
@@ -132,13 +148,20 @@ function ProductReviewDialog({
   registration: ProductRegistration;
   onClose: () => void;
 }) {
+  const {
+    data: detail,
+    isLoading: detailLoading,
+    error: detailError,
+  } = useProductRegistrationDetail(registration.id);
   const startReview = useStartProductReview();
   const decide = useDecideProductRegistration();
   const [decision, setDecision] = useState<DecisionType | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const isUnderReview = registration.status === "UNDER_REVIEW";
+  const current = detail?.registration ?? registration;
+  const status = startReview.isSuccess ? "UNDER_REVIEW" : current.status;
+  const isUnderReview = status === "UNDER_REVIEW";
   const reasonRequired = decision === "REJECT" || decision === "REQUEST_CHANGES";
 
   const handleStart = async () => {
@@ -147,6 +170,20 @@ function ProductReviewDialog({
       await startReview.mutateAsync(registration.id);
     } catch (err) {
       setError(getApiErrorMessage(err));
+    }
+  };
+
+  const handleDownload = async (document: ProductRegistrationDocument) => {
+    try {
+      const blob = await productRegistrationService.downloadDocument(document.id);
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement("a");
+      link.href = url;
+      link.download = document.filename;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setError(getApiErrorMessage(err, `Could not download ${document.filename}`));
     }
   };
 
@@ -168,12 +205,12 @@ function ProductReviewDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
       <div
-        className="relative w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-2xl"
+        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
-            <h2 className="text-base font-bold text-foreground">{registration.productName}</h2>
+            <h2 className="text-base font-bold text-foreground">{current.productName}</h2>
             <p className="text-sm text-muted-foreground">
               {registration.registrationNumber}
               {(registration.organizationName ?? registration.organization?.name)
@@ -187,10 +224,131 @@ function ProductReviewDialog({
         </div>
 
         <div className="space-y-4 p-5">
-          {registration.statusReason && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Badge variant="outline" className={productStatusColor(status)}>
+              {productStatusLabel(status)}
+            </Badge>
+            <span className="text-xs text-muted-foreground">
+              Submitted {new Date(current.createdAt).toLocaleString()}
+            </span>
+          </div>
+          {current.statusReason && (
             <div className="rounded-md bg-muted p-3 text-xs text-muted-foreground">
-              <span className="font-medium">Notes:</span> {registration.statusReason}
+              <span className="font-medium">Notes:</span> {current.statusReason}
             </div>
+          )}
+
+          {detailLoading ? (
+            <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
+              <LoaderCircle className="mr-2 size-4 animate-spin" /> Loading application details…
+            </div>
+          ) : detailError ? (
+            <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              Could not load full application details: {getApiErrorMessage(detailError)}
+            </div>
+          ) : (
+            <>
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">Product and applicant details</h3>
+                <div className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
+                  <ProductDetailField label="Applicant">
+                    {current.organizationName ?? current.organization?.name}
+                  </ProductDetailField>
+                  <ProductDetailField label="Manufacturing premise">
+                    {current.facility?.name}
+                  </ProductDetailField>
+                  <ProductDetailField label="Product category">
+                    {current.category?.name}
+                  </ProductDetailField>
+                  <ProductDetailField label="Brand">{current.brandName}</ProductDetailField>
+                  <ProductDetailField label="Intended use">{current.intendedUse}</ProductDetailField>
+                  <ProductDetailField label="Target consumers">
+                    {current.targetConsumer}
+                  </ProductDetailField>
+                  <ProductDetailField label="Package sizes / net contents">
+                    {current.netContents?.join(", ")}
+                  </ProductDetailField>
+                  <ProductDetailField label="Shelf life">
+                    {current.shelfLifeMonths ? `${current.shelfLifeMonths} months` : null}
+                  </ProductDetailField>
+                  <ProductDetailField label="Sample expiry date">
+                    {current.sampleExpiryDate
+                      ? new Date(current.sampleExpiryDate).toLocaleDateString()
+                      : null}
+                  </ProductDetailField>
+                  <ProductDetailField label="Standard reference">
+                    {current.rsbStandardNumber}
+                  </ProductDetailField>
+                  <ProductDetailField label="Storage type">
+                    {current.storageType?.toLowerCase().replaceAll("_", " ")}
+                  </ProductDetailField>
+                  <ProductDetailField label="Temperature range">
+                    {current.storageMinTempC != null || current.storageMaxTempC != null
+                      ? `${current.storageMinTempC ?? "—"}°C to ${current.storageMaxTempC ?? "—"}°C`
+                      : null}
+                  </ProductDetailField>
+                  <ProductDetailField label="Storage conditions">
+                    {current.storageConditions}
+                  </ProductDetailField>
+                  <ProductDetailField label="Storage instructions">
+                    {current.storageInstructions}
+                  </ProductDetailField>
+                </div>
+              </section>
+
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">Ingredients and composition</h3>
+                {current.ingredients?.length ? (
+                  <div className="divide-y rounded-lg border">
+                    {current.ingredients.map((ingredient, index) => (
+                      <div key={`${ingredient.name}-${index}`} className="flex justify-between gap-3 p-3">
+                        <div>
+                          <p className="text-sm font-medium">{ingredient.name}</p>
+                          {ingredient.purpose && <p className="text-xs text-muted-foreground">Purpose: {ingredient.purpose}</p>}
+                          {ingredient.allergens && <p className="text-xs text-muted-foreground">Allergens: {ingredient.allergens}</p>}
+                        </div>
+                        {ingredient.percentage != null && <span className="text-sm">{ingredient.percentage}%</span>}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="rounded-lg border p-3 text-sm text-muted-foreground">
+                    No ingredient composition was provided.
+                  </p>
+                )}
+              </section>
+
+              <section className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold">Uploaded supporting documents</h3>
+                  <Badge variant="secondary">{detail?.documents.length ?? 0}</Badge>
+                </div>
+                {detail?.documents.length ? (
+                  <div className="divide-y rounded-lg border">
+                    {detail.documents.map((document) => (
+                      <div key={document.id} className="flex items-center justify-between gap-3 p-3">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <FileText className="size-4 shrink-0 text-primary" />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">{document.filename}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {document.documentType.replaceAll("_", " ")} · {formatFileSize(document.sizeBytes)} · {new Date(document.uploadedAt).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                        <Button variant="outline" size="sm" onClick={() => void handleDownload(document)}>
+                          <Download className="mr-1.5 size-4" /> Download
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                    No supporting documents are attached to this application.
+                  </p>
+                )}
+              </section>
+            </>
           )}
 
           {!isUnderReview ? (
@@ -277,4 +435,26 @@ function ProductReviewDialog({
       </div>
     </div>
   );
+}
+
+function ProductDetailField({
+  label,
+  children,
+}: {
+  label: string;
+  children: string | number | null | undefined;
+}) {
+  if (children == null || children === "") return null;
+  return (
+    <div className="min-w-0">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="whitespace-pre-wrap break-words text-sm font-medium">{children}</p>
+    </div>
+  );
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

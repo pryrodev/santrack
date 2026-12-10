@@ -41,6 +41,7 @@ import {
 import { ApplyLicenseDialog } from "@/components/licensing/apply-license-dialog";
 import { ApplyPremiseLicenseDialog } from "@/components/licensing/apply-premise-license-dialog";
 import { RegisterProductDialog } from "@/components/licensing/register-product-dialog";
+import { ProductRegistrationDetailDialog } from "@/components/licensing/product-registration-detail-dialog";
 import { ManageCategoriesDialog } from "@/components/licensing/manage-categories-dialog";
 import { LicenseTrackerModal } from "@/components/licensing/license-tracker-modal";
 import { LicenseCertificateModal } from "@/components/licensing/license-certificate-modal";
@@ -73,6 +74,7 @@ import {
   History,
   Building2,
   Package,
+  Eye,
   ShieldCheck,
   ChevronDown,
   MapPin,
@@ -363,51 +365,72 @@ function ProductRegistrationActions({
 }: {
   registration: ProductRegistration;
 }) {
+  const [showDetails, setShowDetails] = useState(false);
   const submitMutation = useSubmitProductRegistration();
   const cancelMutation = useCancelProductRegistration();
+  const canSubmit = registration.status === "DRAFT" || registration.status === "CHANGES_REQUESTED";
 
   return (
-    <div className="flex items-center justify-end gap-1">
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-7 px-2.5 text-xs gap-1 border-primary/30 text-primary hover:bg-primary/10"
-        disabled={submitMutation.isPending}
-        onClick={async () => {
-          try {
-            await submitMutation.mutateAsync(registration.id);
-            toast.success(
-              registration.status === "CHANGES_REQUESTED"
-                ? "Resubmitted for review"
-                : "Submitted for review",
-            );
-          } catch (error) {
-            toast.error(getApiErrorMessage(error, "Could not submit"));
-          }
-        }}
-      >
-        {registration.status === "CHANGES_REQUESTED" ? "Resubmit" : "Submit"}
-      </Button>
-      {registration.status === "DRAFT" && (
+    <>
+      <div className="flex items-center justify-end gap-1">
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 px-2 text-xs text-danger hover:bg-danger/10 hover:text-danger"
-          disabled={cancelMutation.isPending}
-          onClick={async () => {
-            if (!confirm("Cancel this draft product registration?")) return;
-            try {
-              await cancelMutation.mutateAsync(registration.id);
-              toast.success("Registration cancelled");
-            } catch (error) {
-              toast.error(getApiErrorMessage(error, "Could not cancel"));
-            }
-          }}
+          className="h-7 px-2 text-xs"
+          onClick={() => setShowDetails(true)}
         >
-          <X className="size-3" />
+          <Eye className="mr-1 size-3.5" /> View
         </Button>
+        {canSubmit && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1 border-primary/30 px-2.5 text-xs text-primary hover:bg-primary/10"
+            disabled={submitMutation.isPending}
+            onClick={async () => {
+              try {
+                await submitMutation.mutateAsync(registration.id);
+                toast.success(
+                  registration.status === "CHANGES_REQUESTED"
+                    ? "Resubmitted for review"
+                    : "Submitted for review",
+                );
+              } catch (error) {
+                toast.error(getApiErrorMessage(error, "Could not submit"));
+              }
+            }}
+          >
+            {registration.status === "CHANGES_REQUESTED" ? "Resubmit" : "Submit"}
+          </Button>
+        )}
+        {registration.status === "DRAFT" && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs text-danger hover:bg-danger/10 hover:text-danger"
+            disabled={cancelMutation.isPending}
+            onClick={async () => {
+              if (!confirm("Cancel this draft product registration?")) return;
+              try {
+                await cancelMutation.mutateAsync(registration.id);
+                toast.success("Registration cancelled");
+              } catch (error) {
+                toast.error(getApiErrorMessage(error, "Could not cancel"));
+              }
+            }}
+          >
+            <X className="size-3" />
+          </Button>
+        )}
+      </div>
+      {showDetails && (
+        <ProductRegistrationDetailDialog
+          registration={registration}
+          open={showDetails}
+          onOpenChange={setShowDetails}
+        />
       )}
-    </div>
+    </>
   );
 }
 
@@ -955,13 +978,7 @@ function LicensingHubWorkspace() {
     {
       id: "actions",
       header: "",
-      cell: ({ row }) => {
-        const reg = row.original;
-        if (reg.status !== "DRAFT" && reg.status !== "CHANGES_REQUESTED") {
-          return null;
-        }
-        return <ProductRegistrationActions registration={reg} />;
-      },
+      cell: ({ row }) => <ProductRegistrationActions registration={row.original} />,
     },
   ];
 

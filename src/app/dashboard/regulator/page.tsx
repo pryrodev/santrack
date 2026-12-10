@@ -36,6 +36,7 @@ import { AuthoritySelfSetup } from "@/components/regulator/authority-self-setup"
 import { RegulatorFollowUpPanel } from "@/components/licensing/regulator-followup-panel";
 import { ManageCategoriesDialog } from "@/components/licensing/manage-categories-dialog";
 import { ProductRegistrationQueue } from "@/components/regulator/product-registration-queue";
+import { useProductRegistrationQueue } from "@/hooks/product-registration";
 import {
   FileText,
   ExternalLink,
@@ -50,6 +51,7 @@ import {
   Eye,
   ClipboardList,
   Gavel,
+  Package,
   Radar,
   ScanLine,
   Settings2,
@@ -721,12 +723,22 @@ export default function RegulatorPage() {
 }
 
 function RegulatorWorkspace() {
-  const { data: queue, isLoading } = useRegulatorQueue();
   const searchParams = useSearchParams();
+  const { data: queue, isLoading } = useRegulatorQueue();
+  const { data: productQueue } = useProductRegistrationQueue();
+  const [licenceQueueTab, setLicenceQueueTab] = useState(() =>
+    searchParams.get("queue") === "products" ? "products" : "licences",
+  );
   const router = useRouter();
   const [selectedLicense, setSelectedLicense] = useState<License | null>(null);
   const tab = parseTab(searchParams.get("tab"));
   const [showCategoriesDialog, setShowCategoriesDialog] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get("queue") === "products") {
+      setLicenceQueueTab("products");
+    }
+  }, [searchParams]);
 
   function setTab(id: Tab) {
     const params = new URLSearchParams(searchParams.toString());
@@ -861,13 +873,38 @@ function RegulatorWorkspace() {
 
           <TabsContent value="licences" className="mt-5 space-y-5">
             <div className="space-y-5">
-              <div className="flex items-center gap-2">
-                <Gavel className="size-4 text-primary" />
-                <h2 className="text-base font-semibold">Licence applications</h2>
-                <Badge variant="outline" className="ml-auto">
-                  {queue?.length ?? 0} pending
-                </Badge>
+              <div>
+                <h2 className="text-base font-semibold">Applications awaiting review</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Switch queues here to review licence and product applications.
+                </p>
               </div>
+              <PageTabs
+                value={licenceQueueTab}
+                onValueChange={setLicenceQueueTab}
+                variant="line"
+                fullWidth
+                listClassName="w-full justify-start border-b border-border"
+                items={[
+                  {
+                    value: "licences",
+                    label: "Licence applications",
+                    icon: Gavel,
+                    count: queue?.length ?? 0,
+                    showZeroCount: true,
+                    countText: `${queue?.length ?? 0} pending`,
+                  },
+                  {
+                    value: "products",
+                    label: "Product registrations",
+                    icon: Package,
+                    count: productQueue?.length ?? 0,
+                    showZeroCount: true,
+                    countText: `${productQueue?.length ?? 0} pending`,
+                  },
+                ]}
+              >
+                <TabsContent value="licences" className="mt-4">
               <Card>
                 <CardContent className="pt-6">
                   {isLoading ? (
@@ -897,7 +934,11 @@ function RegulatorWorkspace() {
                   )}
                 </CardContent>
               </Card>
-              <ProductRegistrationQueue />
+                </TabsContent>
+                <TabsContent value="products" className="mt-4">
+                  <ProductRegistrationQueue showHeader={false} />
+                </TabsContent>
+              </PageTabs>
               <IncomingReferrals />
             </div>
           </TabsContent>

@@ -26,6 +26,14 @@ export const productRegistrationService = {
     return res.data;
   },
 
+  async downloadDocument(documentId: number): Promise<Blob> {
+    const res = await api.get<Blob>(
+      `/api/product-registrations/documents/${documentId}`,
+      { responseType: "blob" },
+    );
+    return res.data;
+  },
+
   async apply(input: ApplyProductRegistrationInput): Promise<ProductRegistration> {
     const res = await api.post<ProductRegistration>(
       "/api/product-registrations",

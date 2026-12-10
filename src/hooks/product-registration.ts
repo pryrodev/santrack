@@ -18,6 +18,9 @@ export function useMyProductRegistrations() {
   return useQuery({
     queryKey: PRODUCT_REG_KEYS.lists(),
     queryFn: () => productRegistrationService.list(),
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -25,6 +28,9 @@ export function useProductRegistrationQueue() {
   return useQuery({
     queryKey: PRODUCT_REG_KEYS.queue(),
     queryFn: () => productRegistrationService.queue(),
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -33,6 +39,9 @@ export function useProductRegistrationDetail(id: number) {
     queryKey: PRODUCT_REG_KEYS.detail(id),
     queryFn: () => productRegistrationService.get(id),
     enabled: id > 0,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
   });
 }
 
