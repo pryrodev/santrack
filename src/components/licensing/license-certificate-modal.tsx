@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { type License } from "@/lib/api";
+import { PUBLIC_APP_URL } from "@/lib/runtime-env";
 import {
   Printer,
   X,
@@ -53,11 +54,6 @@ function buildAddress(location: Record<string, string | undefined> | null | unde
     .filter(Boolean)
     .join(", ");
 }
-
-const SITE_URL =
-  (typeof process !== "undefined" &&
-    process.env.NEXT_PUBLIC_SITE_URL) ||
-  "https://santrack.vercel.app";
 
 // ─── Imigongo Background Pattern ────────────────────────────────────────────
 
@@ -668,7 +664,7 @@ function CertificateDocument({ license }: CertificateDocumentProps) {
                   fontFamily: "var(--font-geist-mono), monospace",
                 }}
               >
-                santrack.vercel.app/verify
+                {new URL(PUBLIC_APP_URL).host}/verify
               </p>
             </div>
           </div>

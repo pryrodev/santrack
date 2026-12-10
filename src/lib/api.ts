@@ -1,12 +1,13 @@
 import axios from "axios";
 import { clearAuthToken, getAuthToken } from "./auth";
+import { API_BASE_URL } from "./runtime-env";
 
 // ---------------------------------------------------------------------------
 // HTTP client — the single source for the backend URL
 // ---------------------------------------------------------------------------
 
 export const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8081",
+  baseURL: API_BASE_URL,
   withCredentials: true,
 });
 

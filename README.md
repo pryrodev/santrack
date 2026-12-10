@@ -17,7 +17,8 @@ cp .env.example .env.local
 
 Required values:
 
-- `NEXT_PUBLIC_API_URL` (default `http://localhost:3000`)
+- `NEXT_PUBLIC_API_URL` — required API base URL (for local development, `http://localhost:8081`).
+- `NEXT_PUBLIC_APP_URL` — required public frontend URL (for local development, `http://localhost:3001`).
 
 ## Development
 

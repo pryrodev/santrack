@@ -13,6 +13,7 @@ import { io, Socket } from "socket.io-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/runtime-env";
 import { getAuthToken } from "@/lib/auth";
 import { actionLabel } from "@/lib/notification-intelligence";
 import { PRODUCT_REG_KEYS } from "@/hooks/product-registration";
@@ -48,10 +49,6 @@ export function useNotifications() {
   return useContext(SocketContext);
 }
 
-function apiBase(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081";
-}
-
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const socketRef = useRef<Socket | null>(null);
@@ -78,7 +75,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     (token: string) => {
       socketRef.current?.disconnect();
 
-      const socket = io(`${apiBase()}/notifications`, {
+      const socket = io(`${API_BASE_URL}/notifications`, {
         auth: { token },
         transports: ["websocket", "polling"],
         autoConnect: true,

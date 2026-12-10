@@ -1,4 +1,5 @@
 import type { Template } from "@pdfme/common";
+import { PUBLIC_APP_URL } from "@/lib/runtime-env";
 
 export type PdfmeSchema = Record<string, unknown> & {
   name: string;
@@ -55,7 +56,7 @@ const previewFallbacks: LabelPreviewValues = {
   expiryDate: "EXP: 12/2027",
   hint: "Scan to verify genuine product",
   trustMark: "SANTRACK SEAL",
-  qr: "https://santrack.app/verify/sample",
+  qr: `${PUBLIC_APP_URL}/verify/sample`,
   barcode: "ST-SAMPLE-000001",
   batchBarcode: "LOT-01",
 };

@@ -55,6 +55,7 @@ import {
   labelRowToPdfmeInput,
 } from "@/lib/pdfme-labels";
 import { cn } from "@/lib/utils";
+import { PUBLIC_APP_URL } from "@/lib/runtime-env";
 
 export function LabelStudioWorkspace({
   poolId,
@@ -90,10 +91,7 @@ export function LabelStudioWorkspace({
     [preset],
   );
 
-  const origin =
-    typeof window !== "undefined"
-      ? window.location.origin
-      : "https://santrack.app";
+  const origin = PUBLIC_APP_URL;
 
   const loadPresetTemplate = useCallback(
     (nextPreset: LabelTemplateId) => {

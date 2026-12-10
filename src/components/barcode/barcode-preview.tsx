@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { barcodeService, type Symbology } from "@/services/barcode.service";
+import { PUBLIC_APP_URL } from "@/lib/runtime-env";
 
 interface BarcodePreviewProps {
   symbology: Symbology;
@@ -27,9 +28,7 @@ interface BarcodePreviewProps {
  * the picker shows a preview of each type before the operator selects one.
  */
 function getDefaultExample(symbology: string): string {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    (typeof window !== "undefined" ? window.location.origin : "https://santrack.rw");
+  const baseUrl = PUBLIC_APP_URL;
 
   const examples: Record<string, string> = {
     QR: `${baseUrl}/verify/demo`,

@@ -3,8 +3,9 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
-const apiOrigin =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8081";
+const apiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+if (!apiUrl) throw new Error("NEXT_PUBLIC_API_URL must be configured.");
+const apiOrigin = new URL(apiUrl).origin;
 
 const nextConfig: NextConfig = {
   async headers() {
